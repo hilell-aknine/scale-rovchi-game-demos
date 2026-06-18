@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>משחק תרגול — סקייל רווחי</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0c2542;
+    --navy-dark: #081929;
+    --blue: #0992c2;
+    --blue-light: #5b99c3;
+    --red: #bf092f;
+    --red-dark: #911220;
+    --frost: #E8F1F2;
+    --glass-bg: rgba(255,255,255,0.08);
+    --glass-border: rgba(255,255,255,0.18);
+    --glass-hover: rgba(255,255,255,0.14);
+    --text: #E8F1F2;
+    --text-dim: rgba(232,241,242,0.65);
+  }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #081929 0%, #0c2542 45%, #0d3a60 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 16px 12px 40px;
+    color: var(--text);
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* ambient blobs */
+  body::before, body::after {
+    content: '';
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::before {
+    width: 340px; height: 340px;
+    background: rgba(9,146,194,0.18);
+    top: -80px; right: -80px;
+  }
+  body::after {
+    width: 260px; height: 260px;
+    background: rgba(9,146,194,0.10);
+    bottom: 60px; left: -60px;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 480px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ---- HEADER ---- */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .logo {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--blue-light);
+    letter-spacing: 0.04em;
+  }
+
+  .hearts {
+    display: flex;
+    gap: 4px;
+    font-size: 1.1rem;
+  }
+  .heart { transition: transform 0.2s, opacity 0.3s; }
+  .heart.lost { opacity: 0.2; transform: scale(0.8); }
+
+  .xp-badge {
+    background: rgba(9,146,194,0.25);
+    border: 1px solid rgba(9,146,194,0.45);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--blue-light);
+    white-space: nowrap;
+  }
+
+  /* ---- PROGRESS BAR ---- */
+  .progress-wrap {
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue) 0%, var(--blue-light) 100%);
+    border-radius: 8px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 0 8px rgba(9,146,194,0.6);
+  }
+
+  /* ---- QUESTION CARD ---- */
+  .q-card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 24px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  }
+
+  .q-meta {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .q-text {
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.55;
+    color: var(--frost);
+  }
+
+  /* ---- MC / TF OPTIONS ---- */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option-btn {
+    background: var(--glass-bg);
+    border: 1.5px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 13px 16px;
+    text-align: right;
+    color: var(--text);
+    font-size: 0.93rem;
+    line-height: 1.45;
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    position: relative;
+    overflow: hidden;
+  }
+  .option-btn:hover:not(:disabled) {
+    background: var(--glass-hover);
+    border-color: rgba(9,146,194,0.5);
+    transform: translateY(-1px);
+  }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct {
+    background: rgba(9,146,194,0.22);
+    border-color: rgba(9,146,194,0.7);
+    color: #a8dff5;
+  }
+  .option-btn.wrong {
+    background: rgba(191,9,47,0.18);
+    border-color: rgba(191,9,47,0.6);
+    color: #f5a0b0;
+  }
+
+  /* TF layout */
+  .tf-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .tf-options .option-btn {
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 16px 10px;
+  }
+
+  /* ---- ORDER ---- */
+  .order-area {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .order-label {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+  }
+  .order-pool, .order-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 52px;
+  }
+  .order-item {
+    background: var(--glass-bg);
+    border: 1.5px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 11px 14px;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: var(--text);
+    cursor: grab;
+    user-select: none;
+    transition: background 0.15s, transform 0.12s, opacity 0.15s;
+    backdrop-filter: blur(8px);
+  }
+  .order-item:hover { background: var(--glass-hover); }
+  .order-item.dragging { opacity: 0.5; transform: scale(0.97); cursor: grabbing; }
+  .order-slot {
+    min-height: 52px;
+    border: 1.5px dashed rgba(255,255,255,0.2);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.3);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .order-slot.over { border-color: rgba(9,146,194,0.7); background: rgba(9,146,194,0.1); }
+  .order-slot .order-item { margin: 0; border: none; padding: 0; background: transparent; cursor: default; font-size: 0.88rem; color: var(--text); }
+  .order-slot.correct-slot { border-color: rgba(9,146,194,0.7); background: rgba(9,146,194,0.12); }
+  .order-slot.wrong-slot { border-color: rgba(191,9,47,0.6); background: rgba(191,9,47,0.1); }
+  .slot-num {
+    font-size: 0.72rem;
+    color: var(--blue-light);
+    margin-left: 8px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .check-btn {
+    background: linear-gradient(135deg, var(--blue) 0%, #0770a0 100%);
+    border: none;
+    border-radius: 14px;
+    padding: 13px 20px;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(9,146,194,0.35);
+    transition: opacity 0.15s, transform 0.12s;
+  }
+  .check-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+  .check-btn:disabled { opacity: 0.45; cursor: default; }
+
+  /* ---- FEEDBACK ---- */
+  .feedback {
+    border-radius: 16px;
+    padding: 14px 16px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .feedback.correct-fb {
+    background: rgba(9,146,194,0.15);
+    border-color: rgba(9,146,194,0.5);
+    color: #a8dff5;
+    display: flex;
+  }
+  .feedback.wrong-fb {
+    background: rgba(191,9,47,0.15);
+    border-color: rgba(191,9,47,0.5);
+    color: #f5a0b0;
+    display: flex;
+  }
+  .feedback-icon { font-size: 1.1rem; }
+  .feedback-explain { color: var(--text-dim); font-size: 0.85rem; line-height: 1.5; }
+
+  .continue-btn {
+    background: var(--glass-bg);
+    border: 1.5px solid rgba(9,146,194,0.5);
+    border-radius: 14px;
+    padding: 13px 20px;
+    color: var(--blue-light);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s, transform 0.12s;
+    backdrop-filter: blur(8px);
+    display: none;
+  }
+  .continue-btn:hover { background: var(--glass-hover); transform: translateY(-1px); }
+  .continue-btn.visible { display: block; }
+
+  /* ---- END SCREEN ---- */
+  .end-screen {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 28px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 36px 24px 28px;
+    text-align: center;
+    display: none;
+    flex-direction: column;
+    gap: 20px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    animation: fadeUp 0.5s ease;
+  }
+  .end-screen.visible { display: flex; }
+
+  .end-trophy { font-size: 3rem; line-height: 1; }
+  .end-title { font-size: 1.35rem; font-weight: 800; color: var(--frost); }
+  .end-badge {
+    background: rgba(9,146,194,0.2);
+    border: 1.5px solid rgba(9,146,194,0.5);
+    border-radius: 50px;
+    padding: 7px 20px;
+    display: inline-block;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--blue-light);
+    margin: 0 auto;
+  }
+  .end-score {
+    font-size: 2.4rem;
+    font-weight: 900;
+    color: var(--blue-light);
+    line-height: 1;
+  }
+  .end-score span { font-size: 1rem; font-weight: 400; color: var(--text-dim); display: block; margin-top: 4px; }
+  .end-msg { font-size: 0.9rem; color: var(--text-dim); line-height: 1.55; }
+
+  .replay-btn {
+    background: linear-gradient(135deg, var(--blue) 0%, #0770a0 100%);
+    border: none;
+    border-radius: 14px;
+    padding: 15px 20px;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(9,146,194,0.35);
+    transition: opacity 0.15s, transform 0.12s;
+  }
+  .replay-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ---- GAME OVER ---- */
+  .gameover-screen {
+    background: var(--glass-bg);
+    border: 1px solid rgba(191,9,47,0.35);
+    border-radius: 28px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 36px 24px 28px;
+    text-align: center;
+    display: none;
+    flex-direction: column;
+    gap: 20px;
+    animation: fadeUp 0.5s ease;
+  }
+  .gameover-screen.visible { display: flex; }
+  .go-icon { font-size: 3rem; }
+  .go-title { font-size: 1.3rem; font-weight: 800; color: #f5a0b0; }
+  .go-msg { font-size: 0.9rem; color: var(--text-dim); line-height: 1.55; }
+  .retry-btn {
+    background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+    border: none;
+    border-radius: 14px;
+    padding: 15px 20px;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(191,9,47,0.35);
+    transition: opacity 0.15s, transform 0.12s;
+  }
+  .retry-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ---- FOOTER ---- */
+  footer {
+    margin-top: 8px;
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.22);
+    text-align: center;
+    letter-spacing: 0.04em;
+    position: relative;
+    z-index: 1;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+  }
+  .shake { animation: shake 0.4s ease; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <span class="logo">סקייל רווחי</span>
+    <div class="hearts" id="hearts"></div>
+    <span class="xp-badge" id="xp-badge">0 XP</span>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+
+  <!-- QUESTION CARD -->
+  <div class="q-card" id="q-card" style="display:none">
+    <div class="q-meta" id="q-meta">שאלה 1 מתוך 5</div>
+    <div class="q-text" id="q-text"></div>
+    <div id="q-body"></div>
+    <div class="feedback" id="feedback">
+      <span class="feedback-icon" id="feedback-icon"></span>
+      <span id="feedback-main"></span>
+      <span class="feedback-explain" id="feedback-explain"></span>
+    </div>
+    <button class="continue-btn" id="continue-btn">המשך ←</button>
+  </div>
+
+  <!-- END SCREEN -->
+  <div class="end-screen" id="end-screen">
+    <div class="end-trophy">🏆</div>
+    <div class="end-title">כל הכבוד!</div>
+    <div class="end-badge" id="end-badge"></div>
+    <div class="end-score" id="end-score">0<span>XP שנצברו</span></div>
+    <div class="end-msg" id="end-msg"></div>
+    <button class="replay-btn" id="replay-btn">🔄 שחק שוב</button>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="gameover-screen" id="gameover-screen">
+    <div class="go-icon">💔</div>
+    <div class="go-title">אזלו הלבבות</div>
+    <div class="go-msg">לא נורא! כל שאלה היא הזדמנות ללמוד. נסה שוב.</div>
+    <button class="retry-btn" id="retry-btn">🔄 נסה שוב</button>
+  </div>
+
+</div>
+
+<footer>נבנה ע"י הלל · סקייל רווחי</footer>
+
+<script src="questions.js"></script>
+<script>
+(function() {
+  const MAX_HEARTS = 3;
+  let questions, currentIdx, hearts, xp, perfect;
+  let draggedItem = null;
+  let slots = []; // {el, item:null}
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function init() {
+    questions = shuffle(window.GAME_QUESTIONS);
+    currentIdx = 0;
+    hearts = MAX_HEARTS;
+    xp = 0;
+    perfect = true;
+    renderHearts();
+    updateXP();
+    updateProgress();
+    showQuestion();
+    document.getElementById('end-screen').classList.remove('visible');
+    document.getElementById('gameover-screen').classList.remove('visible');
+    document.getElementById('q-card').style.display = '';
+  }
+
+  function renderHearts() {
+    const el = document.getElementById('hearts');
+    el.innerHTML = '';
+    for (let i = 0; i < MAX_HEARTS; i++) {
+      const h = document.createElement('span');
+      h.className = 'heart' + (i >= hearts ? ' lost' : '');
+      h.textContent = '❤️';
+      el.appendChild(h);
+    }
+  }
+
+  function updateXP() {
+    document.getElementById('xp-badge').textContent = xp + ' XP';
+  }
+
+  function updateProgress() {
+    const pct = (currentIdx / questions.length) * 100;
+    document.getElementById('progress-fill').style.width = pct + '%';
+  }
+
+  function showQuestion() {
+    const q = questions[currentIdx];
+    document.getElementById('q-meta').textContent = 'שאלה ' + (currentIdx + 1) + ' מתוך ' + questions.length;
+    document.getElementById('q-text').textContent = q.q;
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback';
+    fb.style.display = 'none';
+    document.getElementById('continue-btn').classList.remove('visible');
+
+    const body = document.getElementById('q-body');
+    body.innerHTML = '';
+    slots = [];
+
+    if (q.type === 'mc') renderMC(q, body);
+    else if (q.type === 'tf') renderTF(q, body);
+    else if (q.type === 'order') renderOrder(q, body);
+  }
+
+  function renderMC(q, body) {
+    const wrap = document.createElement('div');
+    wrap.className = 'options';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.onclick = () => answerMC(q, i, wrap);
+      wrap.appendChild(btn);
+    });
+    body.appendChild(wrap);
+  }
+
+  function renderTF(q, body) {
+    const wrap = document.createElement('div');
+    wrap.className = 'options tf-options';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.onclick = () => answerMC(q, i, wrap);
+      wrap.appendChild(btn);
+    });
+    body.appendChild(wrap);
+  }
+
+  function answerMC(q, chosen, wrap) {
+    const btns = wrap.querySelectorAll('.option-btn');
+    btns.forEach(b => b.disabled = true);
+    const isCorrect = chosen === q.answer;
+    btns[q.answer].classList.add('correct');
+    if (!isCorrect) {
+      btns[chosen].classList.add('wrong');
+      loseHeart();
+      if (hearts <= 0) { setTimeout(showGameOver, 600); return; }
+    } else {
+      gainXP();
+    }
+    showFeedback(isCorrect, q.explain);
+  }
+
+  function renderOrder(q, body) {
+    const area = document.createElement('div');
+    area.className = 'order-area';
+
+    // pool label + items (shuffled)
+    const poolLabel = document.createElement('div');
+    poolLabel.className = 'order-label';
+    poolLabel.textContent = 'גרור לסדר הנכון:';
+    area.appendChild(poolLabel);
+
+    const pool = document.createElement('div');
+    pool.className = 'order-pool';
+    pool.id = 'order-pool';
+
+    const shuffled = shuffle(q.options.map((text, i) => ({ text, origIdx: i })));
+    shuffled.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'order-item';
+      el.textContent = item.text;
+      el.dataset.orig = item.origIdx;
+      makeDraggable(el);
+      pool.appendChild(el);
+    });
+    area.appendChild(pool);
+
+    // slots
+    const slotsLabel = document.createElement('div');
+    slotsLabel.className = 'order-label';
+    slotsLabel.style.marginTop = '12px';
+    slotsLabel.textContent = 'סדר הפעולות:';
+    area.appendChild(slotsLabel);
+
+    const slotsWrap = document.createElement('div');
+    slotsWrap.className = 'order-slots';
+    for (let s = 0; s < q.correctOrder.length; s++) {
+      const slot = document.createElement('div');
+      slot.className = 'order-slot';
+      const num = document.createElement('span');
+      num.className = 'slot-num';
+      num.textContent = (s + 1) + '.';
+      slot.appendChild(num);
+      slot.dataset.slot = s;
+      makeDropTarget(slot);
+      slotsWrap.appendChild(slot);
+      slots.push({ el: slot, item: null });
+    }
+    area.appendChild(slotsWrap);
+
+    // check btn
+    const btn = document.createElement('button');
+    btn.className = 'check-btn';
+    btn.textContent = 'בדוק תשובה';
+    btn.id = 'check-order-btn';
+    btn.disabled = true;
+    btn.onclick = () => checkOrder(q);
+    area.appendChild(btn);
+
+    body.appendChild(area);
+  }
+
+  function makeDraggable(el) {
+    el.draggable = true;
+    el.addEventListener('dragstart', e => {
+      draggedItem = el;
+      setTimeout(() => el.classList.add('dragging'), 0);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('dragging');
+      draggedItem = null;
+    });
+
+    // touch support
+    let touchStartY;
+    el.addEventListener('touchstart', e => {
+      draggedItem = el;
+      touchStartY = e.touches[0].clientY;
+      el.classList.add('dragging');
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const t = e.touches[0];
+      const target = document.elementFromPoint(t.clientX, t.clientY);
+      if (!target) return;
+      const slot = target.closest('.order-slot');
+      if (slot) slot.classList.add('over');
+    }, { passive: false });
+    el.addEventListener('touchend', e => {
+      el.classList.remove('dragging');
+      const t = e.changedTouches[0];
+      const target = document.elementFromPoint(t.clientX, t.clientY);
+      if (target) {
+        const slot = target.closest('.order-slot');
+        if (slot) dropOnSlot(slot);
+      }
+      draggedItem = null;
+      document.querySelectorAll('.order-slot').forEach(s => s.classList.remove('over'));
+    });
+  }
+
+  function makeDropTarget(slot) {
+    slot.addEventListener('dragover', e => {
+      e.preventDefault();
+      slot.classList.add('over');
+    });
+    slot.addEventListener('dragleave', () => slot.classList.remove('over'));
+    slot.addEventListener('drop', e => {
+      e.preventDefault();
+      slot.classList.remove('over');
+      if (!draggedItem) return;
+      dropOnSlot(slot);
+    });
+  }
+
+  function dropOnSlot(slotEl) {
+    if (!draggedItem) return;
+    const slotIdx = parseInt(slotEl.dataset.slot);
+    const slotData = slots[slotIdx];
+
+    // if slot already has item, send it back to pool
+    if (slotData.item) {
+      const oldItem = slotData.item;
+      oldItem.style.cursor = 'grab';
+      document.getElementById('order-pool').appendChild(oldItem);
+      slotData.item = null;
+      // clear slot display
+      while (slotEl.children.length > 1) slotEl.removeChild(slotEl.lastChild);
+    }
+
+    // if dragged came from another slot, clear that slot
+    slots.forEach(s => {
+      if (s.item === draggedItem) {
+        s.item = null;
+        while (s.el.children.length > 1) s.el.removeChild(s.el.lastChild);
+      }
+    });
+
+    slotData.item = draggedItem;
+    draggedItem.style.cursor = 'default';
+    slotEl.appendChild(draggedItem);
+
+    // enable check if all slots filled
+    const filled = slots.every(s => s.item !== null);
+    const btn = document.getElementById('check-order-btn');
+    if (btn) btn.disabled = !filled;
+  }
+
+  function checkOrder(q) {
+    const btn = document.getElementById('check-order-btn');
+    if (btn) btn.disabled = true;
+
+    let allCorrect = true;
+    slots.forEach((s, i) => {
+      const expected = q.correctOrder[i];
+      const actual = s.item ? parseInt(s.item.dataset.orig) : -1;
+      if (actual !== expected) {
+        allCorrect = false;
+        s.el.classList.add('wrong-slot');
+      } else {
+        s.el.classList.add('correct-slot');
+      }
+    });
+
+    // disable pool items
+    document.querySelectorAll('#order-pool .order-item').forEach(el => {
+      el.draggable = false;
+      el.style.opacity = '0.5';
+    });
+    slots.forEach(s => {
+      if (s.item) { s.item.draggable = false; }
+    });
+
+    if (!allCorrect) {
+      loseHeart();
+      if (hearts <= 0) { setTimeout(showGameOver, 600); return; }
+    } else {
+      gainXP();
+    }
+    showFeedback(allCorrect, q.explain);
+  }
+
+  function loseHeart() {
+    hearts--;
+    perfect = false;
+    renderHearts();
+    const card = document.getElementById('q-card');
+    card.classList.add('shake');
+    setTimeout(() => card.classList.remove('shake'), 450);
+  }
+
+  function gainXP() {
+    xp += 10;
+    updateXP();
+  }
+
+  function showFeedback(isCorrect, explain) {
+    const fb = document.getElementById('feedback');
+    document.getElementById('feedback-icon').textContent = isCorrect ? '✅' : '❌';
+    document.getElementById('feedback-main').textContent = isCorrect ? 'נכון מאוד!' : 'לא מדויק.';
+    document.getElementById('feedback-explain').textContent = explain;
+    fb.className = 'feedback ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+    fb.style.display = 'flex';
+    document.getElementById('continue-btn').classList.add('visible');
+  }
+
+  function nextQuestion() {
+    currentIdx++;
+    updateProgress();
+    if (currentIdx >= questions.length) {
+      showEnd();
+    } else {
+      showQuestion();
+    }
+  }
+
+  function showEnd() {
+    document.getElementById('q-card').style.display = 'none';
+    const endScreen = document.getElementById('end-screen');
+    const maxXP = questions.length * 10;
+    document.getElementById('end-score').innerHTML = xp + '<span>XP שנצברו מתוך ' + maxXP + '</span>';
+
+    if (perfect) {
+      document.getElementById('end-badge').textContent = 'תרגול מושלם 🏆';
+      document.getElementById('end-msg').textContent = 'ענית על כל השאלות נכון מהניסיון הראשון. אתה שולט בחומר!';
+    } else {
+      const pct = Math.round((xp / maxXP) * 100);
+      document.getElementById('end-badge').textContent = pct >= 60 ? 'עבר בהצלחה ✓' : 'המשך להתאמן';
+      document.getElementById('end-msg').textContent = 'השלמת את הסשן. כדאי לחזור על ההסברים לשאלות שטעית.';
+    }
+    endScreen.classList.add('visible');
+  }
+
+  function showGameOver() {
+    document.getElementById('q-card').style.display = 'none';
+    document.getElementById('gameover-screen').classList.add('visible');
+  }
+
+  // events
+  document.getElementById('continue-btn').addEventListener('click', nextQuestion);
+  document.getElementById('replay-btn').addEventListener('click', init);
+  document.getElementById('retry-btn').addEventListener('click', init);
+
+  // start
+  if (window.GAME_QUESTIONS && window.GAME_QUESTIONS.length) {
+    init();
+  } else {
+    document.getElementById('q-card').innerHTML = '<p style="color:#f5a0b0;padding:20px">שגיאה: לא נמצאו שאלות (questions.js).</p>';
+    document.getElementById('q-card').style.display = '';
+  }
+})();
+</script>
+</body>
+</html>

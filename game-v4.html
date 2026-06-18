@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>משחק תרגול — סקייל רווחי</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:   #0c2542;
+    --blue1:  #0992c2;
+    --blue2:  #5b99c3;
+    --red1:   #bf092f;
+    --red2:   #911220;
+    --frost:  #E8F1F2;
+    --white:  #ffffff;
+    --correct: #16a34a;
+    --correct-bg: #dcfce7;
+    --wrong-bg: #fee2e2;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--navy);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: var(--frost);
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  /* ====== HEADER ====== */
+  .header {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0 16px;
+    gap: 12px;
+  }
+
+  .hearts {
+    display: flex;
+    gap: 4px;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+  .heart { transition: transform 0.2s, opacity 0.3s; }
+  .heart.lost { opacity: 0.2; transform: scale(0.8); }
+
+  .xp-badge {
+    background: var(--blue1);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ====== PROGRESS BAR ====== */
+  .progress-wrap {
+    width: 100%;
+    max-width: 480px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 20px;
+    height: 10px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--blue1);
+    border-radius: 20px;
+    transition: width 0.4s ease;
+  }
+
+  /* ====== CARD FLIP CONTAINER ====== */
+  .card-scene {
+    width: 100%;
+    max-width: 480px;
+    perspective: 900px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .card-wrap {
+    position: relative;
+    width: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4,0,0.2,1);
+    /* height is set by JS based on content — we use min-height */
+    min-height: 340px;
+  }
+  .card-wrap.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    top: 0; right: 0; left: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 20px;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 340px;
+  }
+
+  /* FRONT */
+  .card-front {
+    background: linear-gradient(145deg, #14355e 0%, #0c2542 100%);
+    border: 1.5px solid rgba(91,153,195,0.35);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+  }
+
+  /* BACK — revealed after flip */
+  .card-back {
+    background: linear-gradient(145deg, #1b4a1e 0%, #0e2f10 100%);
+    border: 1.5px solid rgba(22,163,74,0.45);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+    transform: rotateY(180deg);
+  }
+  .card-back.wrong-back {
+    background: linear-gradient(145deg, #4a1b1b 0%, #300e0e 100%);
+    border-color: rgba(191,9,47,0.5);
+  }
+
+  .question-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--blue2);
+    opacity: 0.8;
+  }
+
+  .question-text {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--frost);
+  }
+
+  /* ====== MC / TF OPTIONS ====== */
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    list-style: none;
+  }
+
+  .option-btn {
+    width: 100%;
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(91,153,195,0.25);
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: var(--frost);
+    font-size: 0.95rem;
+    text-align: right;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    line-height: 1.4;
+  }
+  .option-btn:active { transform: scale(0.98); }
+  .option-btn:hover { background: rgba(9,146,194,0.18); border-color: var(--blue2); }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: #14532d;
+    font-weight: 700;
+  }
+  .option-btn.wrong {
+    background: var(--wrong-bg);
+    border-color: var(--red1);
+    color: #7f1d1d;
+  }
+
+  /* ====== ORDER TYPE ====== */
+  .order-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    list-style: none;
+  }
+
+  .order-item {
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(91,153,195,0.25);
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: var(--frost);
+    font-size: 0.9rem;
+    text-align: right;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1.4;
+    transition: background 0.15s, border-color 0.15s;
+    user-select: none;
+    touch-action: none;
+  }
+  .order-item:active { cursor: grabbing; }
+  .order-item.dragging { opacity: 0.5; background: rgba(9,146,194,0.3); }
+  .order-item.over { border-color: var(--blue1); background: rgba(9,146,194,0.15); }
+
+  .drag-handle {
+    font-size: 1.1rem;
+    opacity: 0.5;
+    flex-shrink: 0;
+    margin-right: auto;
+  }
+
+  .order-num {
+    background: var(--blue1);
+    color: #fff;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .check-order-btn {
+    background: var(--blue1);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 20px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    width: 100%;
+  }
+  .check-order-btn:hover { background: #0780aa; }
+  .check-order-btn:active { transform: scale(0.98); }
+
+  /* ====== BACK FACE (FEEDBACK) ====== */
+  .feedback-icon {
+    font-size: 2.4rem;
+    line-height: 1;
+  }
+  .feedback-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+  .feedback-title.correct-title { color: #4ade80; }
+  .feedback-title.wrong-title { color: #f87171; }
+
+  .explain-text {
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: var(--frost);
+    opacity: 0.9;
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .next-btn {
+    margin-top: auto;
+    background: var(--blue1);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    width: 100%;
+  }
+  .next-btn:hover { background: #0780aa; }
+  .next-btn:active { transform: scale(0.98); }
+
+  /* ====== SCREENS ====== */
+  .screen {
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+    padding: 40px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .screen.hidden { display: none; }
+
+  .screen-icon { font-size: 4rem; }
+  .screen-title { font-size: 1.8rem; font-weight: 800; }
+  .screen-sub { font-size: 1rem; opacity: 0.75; line-height: 1.6; }
+
+  .score-ring {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: conic-gradient(var(--blue1) var(--pct, 0%), rgba(255,255,255,0.1) 0%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .score-ring::before {
+    content: '';
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    background: var(--navy);
+    border-radius: 50%;
+  }
+  .score-number {
+    position: relative;
+    z-index: 1;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--frost);
+  }
+
+  .trophy-badge {
+    background: linear-gradient(135deg, #1d4ed8, #0992c2);
+    color: #fff;
+    border-radius: 16px;
+    padding: 12px 24px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  .play-again-btn {
+    background: var(--blue1);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 16px 40px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    width: 100%;
+    max-width: 300px;
+  }
+  .play-again-btn:hover { background: #0780aa; }
+  .play-again-btn:active { transform: scale(0.97); }
+
+  /* ====== FOOTER ====== */
+  footer {
+    margin-top: auto;
+    padding: 16px 0 4px;
+    font-size: 0.7rem;
+    opacity: 0.35;
+    color: var(--frost);
+    text-align: center;
+  }
+
+  /* ====== SHAKE ANIMATION ====== */
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-8px); }
+    40%      { transform: translateX(8px); }
+    60%      { transform: translateX(-5px); }
+    80%      { transform: translateX(5px); }
+  }
+  .shake { animation: shake 0.4s ease; }
+
+  /* ====== SLIDE OUT ====== */
+  @keyframes slideLeft {
+    from { transform: translateX(0); opacity: 1; }
+    to   { transform: translateX(-100px); opacity: 0; }
+  }
+  @keyframes slideInRight {
+    from { transform: translateX(100px); opacity: 0; }
+    to   { transform: translateX(0); opacity: 1; }
+  }
+  .slide-out { animation: slideLeft 0.3s ease forwards; }
+  .slide-in  { animation: slideInRight 0.35s ease forwards; }
+</style>
+</head>
+<body>
+
+<!-- GAME UI -->
+<div id="game-ui" style="width:100%;max-width:480px;display:flex;flex-direction:column;gap:0;">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="hearts" id="hearts">
+      <span class="heart" id="h1">❤️</span>
+      <span class="heart" id="h2">❤️</span>
+      <span class="heart" id="h3">❤️</span>
+    </div>
+    <div class="xp-badge" id="xp-badge">0 XP</div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+  </div>
+
+  <!-- Card Scene -->
+  <div class="card-scene">
+    <div class="card-wrap" id="card-wrap">
+
+      <!-- FRONT FACE -->
+      <div class="card-face card-front" id="card-front">
+        <div class="question-label" id="q-label">שאלה 1 מתוך 5</div>
+        <div class="question-text" id="q-text">טוען...</div>
+        <ul class="options-list" id="options-list"></ul>
+        <div class="order-list" id="order-list" style="display:none"></div>
+        <button class="check-order-btn" id="check-order-btn" style="display:none" onclick="checkOrder()">אישור סדר</button>
+      </div>
+
+      <!-- BACK FACE (feedback) -->
+      <div class="card-face card-back" id="card-back">
+        <div class="feedback-icon" id="feedback-icon">✅</div>
+        <div class="feedback-title" id="feedback-title">נכון!</div>
+        <div class="explain-text" id="explain-text"></div>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">המשך ←</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- WIN SCREEN -->
+<div class="screen hidden" id="win-screen">
+  <div class="screen-icon">🏆</div>
+  <div class="screen-title">כל הכבוד!</div>
+  <div class="score-ring" id="score-ring">
+    <div class="score-number" id="score-number">0</div>
+  </div>
+  <div class="trophy-badge" id="win-badge">תרגול מושלם 🏆</div>
+  <div class="screen-sub" id="win-sub">השגת XP על השאלות</div>
+  <button class="play-again-btn" onclick="restartGame()">שחק שוב</button>
+</div>
+
+<!-- GAME OVER SCREEN -->
+<div class="screen hidden" id="gameover-screen">
+  <div class="screen-icon">💔</div>
+  <div class="screen-title">אזלו הלבבות</div>
+  <div class="screen-sub">אל תוותר! כל טעות היא שיעור.</div>
+  <button class="play-again-btn" onclick="restartGame()">נסה שוב</button>
+</div>
+
+<footer>נבנה ע"י הלל</footer>
+
+<script src="questions.js"></script>
+<script>
+(function() {
+  // ---- STATE ----
+  let questions = [];
+  let currentIdx = 0;
+  let hearts = 3;
+  let xp = 0;
+  let answered = false;
+  let orderItems = [];      // current order-type items [{el, origIdx}]
+  let dragSrc = null;
+  let touchDragEl = null;
+  let touchClone = null;
+  let touchOverEl = null;
+
+  // ---- DOM REFS ----
+  const gameUI      = document.getElementById('game-ui');
+  const winScreen   = document.getElementById('win-screen');
+  const goScreen    = document.getElementById('gameover-screen');
+  const cardWrap    = document.getElementById('card-wrap');
+  const cardFront   = document.getElementById('card-front');
+  const cardBack    = document.getElementById('card-back');
+  const qLabel      = document.getElementById('q-label');
+  const qText       = document.getElementById('q-text');
+  const optsList    = document.getElementById('options-list');
+  const orderList   = document.getElementById('order-list');
+  const checkBtn    = document.getElementById('check-order-btn');
+  const feedIcon    = document.getElementById('feedback-icon');
+  const feedTitle   = document.getElementById('feedback-title');
+  const explainText = document.getElementById('explain-text');
+  const progressBar = document.getElementById('progress-bar');
+  const xpBadge     = document.getElementById('xp-badge');
+  const scoreRing   = document.getElementById('score-ring');
+  const scoreNum    = document.getElementById('score-number');
+  const winBadge    = document.getElementById('win-badge');
+  const winSub      = document.getElementById('win-sub');
+
+  // ---- INIT ----
+  function init() {
+    if (!window.GAME_QUESTIONS || !window.GAME_QUESTIONS.length) {
+      qText.textContent = "שגיאה: לא נמצאו שאלות (questions.js)";
+      return;
+    }
+    questions = shuffle([...window.GAME_QUESTIONS]);
+    hearts = 3;
+    xp = 0;
+    currentIdx = 0;
+    answered = false;
+    updateHearts();
+    updateXP();
+    loadQuestion();
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // ---- RENDER QUESTION ----
+  function loadQuestion() {
+    // Reset flip (instant, no animation)
+    cardWrap.style.transition = 'none';
+    cardWrap.classList.remove('flipped');
+    cardBack.classList.remove('wrong-back');
+    void cardWrap.offsetWidth; // reflow
+    cardWrap.style.transition = '';
+
+    answered = false;
+    const q = questions[currentIdx];
+    const total = questions.length;
+
+    qLabel.textContent = `שאלה ${currentIdx + 1} מתוך ${total}`;
+    qText.textContent = q.q;
+
+    progressBar.style.width = ((currentIdx / total) * 100) + '%';
+
+    optsList.innerHTML = '';
+    orderList.innerHTML = '';
+    orderList.style.display = 'none';
+    checkBtn.style.display  = 'none';
+    optsList.style.display  = 'none';
+
+    if (q.type === 'mc' || q.type === 'tf') {
+      optsList.style.display = 'flex';
+      q.options.forEach((opt, i) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = opt;
+        btn.addEventListener('click', () => pickOption(i, btn));
+        li.appendChild(btn);
+        optsList.appendChild(li);
+      });
+    } else if (q.type === 'order') {
+      orderList.style.display = 'flex';
+      checkBtn.style.display  = 'block';
+      orderItems = [];
+      // Shuffle the items for order type
+      const indices = shuffle(q.options.map((_, i) => i));
+      indices.forEach((origIdx, pos) => {
+        const item = createOrderItem(q.options[origIdx], origIdx, pos);
+        orderList.appendChild(item.el);
+        orderItems.push(item);
+      });
+    }
+
+    // Slide in
+    cardFront.classList.remove('slide-in');
+    void cardFront.offsetWidth;
+    cardFront.classList.add('slide-in');
+  }
+
+  // ---- MC / TF ANSWER ----
+  function pickOption(idx, btn) {
+    if (answered) return;
+    answered = true;
+    const q = questions[currentIdx];
+    const correct = idx === q.answer;
+
+    // Disable all
+    const allBtns = optsList.querySelectorAll('.option-btn');
+    allBtns.forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.answer) b.classList.add('correct');
+    });
+    if (!correct) {
+      btn.classList.add('wrong');
+      loseHeart();
+    } else {
+      xp += 10;
+      updateXP();
+    }
+
+    showFeedback(correct, q.explain);
+  }
+
+  // ---- ORDER ANSWER ----
+  function checkOrder() {
+    if (answered) return;
+    answered = true;
+    const q = questions[currentIdx];
+
+    // get current order of origIdx from orderItems
+    const currentOrder = [...orderList.querySelectorAll('.order-item')]
+      .map(el => parseInt(el.dataset.origIdx));
+
+    const correct = q.correctOrder.every((v, i) => v === currentOrder[i]);
+
+    if (!correct) {
+      loseHeart();
+    } else {
+      xp += 10;
+      updateXP();
+    }
+
+    // Disable drag
+    orderList.querySelectorAll('.order-item').forEach(el => {
+      el.setAttribute('draggable', 'false');
+      el.style.cursor = 'default';
+    });
+    checkBtn.disabled = true;
+
+    showFeedback(correct, q.explain);
+  }
+
+  // ---- FLIP TO FEEDBACK ----
+  function showFeedback(correct, explain) {
+    feedIcon.textContent  = correct ? '✅' : '❌';
+    feedTitle.textContent = correct ? 'נכון!' : 'טעות — אל דאגה';
+    feedTitle.className   = 'feedback-title ' + (correct ? 'correct-title' : 'wrong-title');
+    explainText.textContent = explain;
+
+    if (!correct) {
+      cardBack.classList.add('wrong-back');
+    } else {
+      cardBack.classList.remove('wrong-back');
+    }
+
+    document.getElementById('next-btn').textContent =
+      (currentIdx + 1 >= questions.length) ? 'לסיום 🏁' : 'המשך ←';
+
+    // Flip!
+    setTimeout(() => {
+      cardWrap.classList.add('flipped');
+    }, 300);
+
+    if (!correct) {
+      setTimeout(() => {
+        cardWrap.classList.add('shake');
+        setTimeout(() => cardWrap.classList.remove('shake'), 500);
+      }, 100);
+    }
+  }
+
+  // ---- NEXT ----
+  window.nextQuestion = function() {
+    currentIdx++;
+    if (hearts <= 0) {
+      showGameOver();
+      return;
+    }
+    if (currentIdx >= questions.length) {
+      showWin();
+      return;
+    }
+    loadQuestion();
+  };
+
+  // ---- HEARTS ----
+  function loseHeart() {
+    const ids = ['h1','h2','h3'];
+    if (hearts > 0) {
+      hearts--;
+      document.getElementById(ids[hearts]).classList.add('lost');
+    }
+  }
+
+  function updateHearts() {
+    ['h1','h2','h3'].forEach((id, i) => {
+      document.getElementById(id).classList.toggle('lost', i >= hearts);
+    });
+  }
+
+  function updateXP() {
+    xpBadge.textContent = xp + ' XP';
+  }
+
+  // ---- WIN / LOSE ----
+  function showWin() {
+    gameUI.style.display = 'none';
+    winScreen.classList.remove('hidden');
+    const total = questions.length;
+    const maxXp = total * 10;
+    const pct = Math.round((xp / maxXp) * 100);
+    scoreRing.style.setProperty('--pct', pct + '%');
+    scoreNum.textContent = xp + ' XP';
+    winSub.textContent = `ענית על ${total} שאלות וצברת ${xp} מתוך ${maxXp} XP`;
+    if (xp === maxXp) {
+      winBadge.textContent = 'תרגול מושלם 🏆';
+      winBadge.style.display = '';
+    } else {
+      winBadge.style.display = 'none';
+    }
+  }
+
+  function showGameOver() {
+    gameUI.style.display = 'none';
+    goScreen.classList.remove('hidden');
+  }
+
+  window.restartGame = function() {
+    gameUI.style.display = '';
+    winScreen.classList.add('hidden');
+    goScreen.classList.add('hidden');
+    init();
+  };
+
+  // ======== DRAG & DROP (ORDER TYPE) ========
+
+  function createOrderItem(text, origIdx, pos) {
+    const el = document.createElement('div');
+    el.className = 'order-item';
+    el.setAttribute('draggable', 'true');
+    el.dataset.origIdx = origIdx;
+
+    const num = document.createElement('span');
+    num.className = 'order-num';
+    num.textContent = pos + 1;
+
+    const handle = document.createElement('span');
+    handle.className = 'drag-handle';
+    handle.textContent = '⠿';
+
+    const textSpan = document.createElement('span');
+    textSpan.style.flex = '1';
+    textSpan.textContent = text;
+
+    el.appendChild(num);
+    el.appendChild(textSpan);
+    el.appendChild(handle);
+
+    // Desktop drag
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('dragover',  onDragOver);
+    el.addEventListener('drop',      onDrop);
+    el.addEventListener('dragend',   onDragEnd);
+
+    // Touch drag
+    el.addEventListener('touchstart', onTouchStart, {passive:false});
+    el.addEventListener('touchmove',  onTouchMove,  {passive:false});
+    el.addEventListener('touchend',   onTouchEnd,   {passive:false});
+
+    return { el, origIdx };
+  }
+
+  // -- Desktop --
+  function onDragStart(e) {
+    dragSrc = this;
+    this.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+  function onDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('.order-item').forEach(el => el.classList.remove('over'));
+    this.classList.add('over');
+    return false;
+  }
+  function onDrop(e) {
+    e.stopPropagation();
+    if (dragSrc !== this) {
+      swapItems(dragSrc, this);
+    }
+    return false;
+  }
+  function onDragEnd() {
+    document.querySelectorAll('.order-item').forEach(el => {
+      el.classList.remove('dragging', 'over');
+    });
+    renumberItems();
+  }
+
+  // -- Touch --
+  function onTouchStart(e) {
+    if (answered) return;
+    touchDragEl = this;
+    const touch = e.touches[0];
+
+    touchClone = this.cloneNode(true);
+    touchClone.style.cssText = `
+      position:fixed; opacity:0.85; pointer-events:none; z-index:9999;
+      width:${this.offsetWidth}px; border-radius:12px;
+      background:rgba(9,146,194,0.35); border:1.5px solid #0992c2;
+      transform:scale(1.04);
+      top:${this.getBoundingClientRect().top}px;
+      left:${this.getBoundingClientRect().left}px;
+      transition: none;
+    `;
+    document.body.appendChild(touchClone);
+    this.style.opacity = '0.3';
+  }
+
+  function onTouchMove(e) {
+    if (!touchClone || answered) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    touchClone.style.top  = (touch.clientY - touchDragEl.offsetHeight / 2) + 'px';
+    touchClone.style.left = (touch.clientX - touchDragEl.offsetWidth  / 2) + 'px';
+
+    touchClone.style.display = 'none';
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    touchClone.style.display = '';
+
+    const overItem = target && target.closest('.order-item');
+    document.querySelectorAll('.order-item').forEach(el => el.classList.remove('over'));
+    if (overItem && overItem !== touchDragEl) {
+      overItem.classList.add('over');
+      touchOverEl = overItem;
+    } else {
+      touchOverEl = null;
+    }
+  }
+
+  function onTouchEnd() {
+    if (!touchClone) return;
+    touchClone.remove();
+    touchClone = null;
+    if (touchDragEl) touchDragEl.style.opacity = '';
+
+    if (touchOverEl && touchOverEl !== touchDragEl) {
+      swapItems(touchDragEl, touchOverEl);
+    }
+    document.querySelectorAll('.order-item').forEach(el => el.classList.remove('over', 'dragging'));
+    touchDragEl = null;
+    touchOverEl = null;
+    renumberItems();
+  }
+
+  function swapItems(a, b) {
+    const parent = orderList;
+    const allItems = [...parent.children];
+    const aIdx = allItems.indexOf(a);
+    const bIdx = allItems.indexOf(b);
+    if (aIdx < bIdx) {
+      parent.insertBefore(a, b.nextSibling);
+    } else {
+      parent.insertBefore(a, b);
+    }
+  }
+
+  function renumberItems() {
+    const items = orderList.querySelectorAll('.order-item');
+    items.forEach((el, i) => {
+      const num = el.querySelector('.order-num');
+      if (num) num.textContent = i + 1;
+    });
+  }
+
+  // ---- START ----
+  init();
+})();
+</script>
+</body>
+</html>

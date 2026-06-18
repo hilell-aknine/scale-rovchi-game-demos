@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>תרגול | סקייל רווחי</title>
+<script src="questions.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;900&display=swap');
+
+  :root {
+    --navy: #060d1a;
+    --navy2: #0c2542;
+    --blue: #0992c2;
+    --blue2: #5b99c3;
+    --red: #bf092f;
+    --red2: #911220;
+    --glow-blue: 0 0 8px #0992c2, 0 0 20px #0992c240;
+    --glow-red: 0 0 8px #bf092f, 0 0 20px #bf092f40;
+    --glow-green: 0 0 8px #00e676, 0 0 20px #00e67640;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Heebo', sans-serif;
+    background: var(--navy);
+    color: #e8f4ff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 40px;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    width: 100%;
+    background: linear-gradient(180deg, #0c2542 0%, #060d1a 100%);
+    border-bottom: 1px solid #0992c230;
+    padding: 14px 20px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo {
+    font-size: 15px;
+    font-weight: 900;
+    color: #5b99c3;
+    letter-spacing: 1px;
+    text-shadow: var(--glow-blue);
+  }
+  .hearts-row {
+    display: flex;
+    gap: 6px;
+  }
+  .heart {
+    font-size: 20px;
+    filter: drop-shadow(0 0 6px #bf092f);
+    transition: all 0.3s;
+  }
+  .heart.lost {
+    filter: grayscale(1) opacity(0.3);
+  }
+  .xp-display {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0992c2;
+    text-shadow: var(--glow-blue);
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    width: 100%;
+    max-width: 480px;
+    padding: 12px 20px 0;
+  }
+  .progress-bar-bg {
+    background: #0c2542;
+    border: 1px solid #0992c230;
+    border-radius: 20px;
+    height: 8px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 4px #00000060;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0992c2, #5b99c3);
+    border-radius: 20px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    box-shadow: var(--glow-blue);
+  }
+  .progress-label {
+    font-size: 11px;
+    color: #5b99c380;
+    margin-top: 4px;
+    text-align: center;
+  }
+
+  /* ── CARD ── */
+  .card {
+    width: 100%;
+    max-width: 480px;
+    margin: 20px 16px 0;
+    background: linear-gradient(145deg, #0d2040 0%, #091828 100%);
+    border: 1px solid #0992c225;
+    border-radius: var(--radius);
+    box-shadow: 0 4px 30px #00000080, inset 0 1px 0 #0992c215;
+    padding: 24px 20px 20px;
+    animation: cardIn 0.35s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #0992c2, transparent);
+    box-shadow: var(--glow-blue);
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .q-type-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+    border: 1px solid;
+  }
+  .badge-mc { color: #5b99c3; border-color: #5b99c350; background: #0992c210; }
+  .badge-tf { color: #00e5ff; border-color: #00e5ff50; background: #00e5ff10; }
+  .badge-order { color: #bf092f; border-color: #bf092f50; background: #bf092f10; box-shadow: var(--glow-red); }
+
+  .q-text {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: #dff0ff;
+    margin-bottom: 20px;
+  }
+
+  /* ── OPTIONS ── */
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .option-btn {
+    background: #0a1e35;
+    border: 1px solid #0992c230;
+    border-radius: 10px;
+    color: #c8dfee;
+    font-family: 'Heebo', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 13px 16px;
+    cursor: pointer;
+    text-align: right;
+    transition: all 0.2s;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: #0992c2;
+    background: #0f2a44;
+    box-shadow: var(--glow-blue);
+    color: #fff;
+  }
+  .option-btn .opt-letter {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #0992c215;
+    border: 1px solid #0992c240;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: #5b99c3;
+  }
+  .option-btn.correct {
+    border-color: #00e676;
+    background: #00e67610;
+    box-shadow: 0 0 10px #00e67640;
+    color: #00e676;
+  }
+  .option-btn.correct .opt-letter {
+    background: #00e67625;
+    border-color: #00e676;
+    color: #00e676;
+  }
+  .option-btn.wrong {
+    border-color: #bf092f;
+    background: #bf092f10;
+    box-shadow: var(--glow-red);
+    color: #bf092f;
+  }
+  .option-btn.wrong .opt-letter {
+    background: #bf092f25;
+    border-color: #bf092f;
+    color: #bf092f;
+  }
+  .option-btn:disabled { cursor: default; }
+
+  /* ── T/F BUTTONS ── */
+  .tf-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .tf-btn {
+    background: #0a1e35;
+    border: 1px solid #0992c230;
+    border-radius: 10px;
+    color: #c8dfee;
+    font-family: 'Heebo', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 18px 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .tf-btn:hover:not(:disabled) {
+    border-color: #0992c2;
+    background: #0f2a44;
+    box-shadow: var(--glow-blue);
+    color: #fff;
+  }
+  .tf-btn.correct {
+    border-color: #00e676;
+    background: #00e67610;
+    box-shadow: 0 0 10px #00e67640;
+    color: #00e676;
+  }
+  .tf-btn.wrong {
+    border-color: #bf092f;
+    background: #bf092f10;
+    box-shadow: var(--glow-red);
+    color: #bf092f;
+  }
+  .tf-btn:disabled { cursor: default; }
+
+  /* ── ORDER ── */
+  .order-instruction {
+    font-size: 12px;
+    color: #5b99c380;
+    margin-bottom: 12px;
+  }
+  .order-area {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 60px;
+    margin-bottom: 12px;
+  }
+  .order-item {
+    background: #0a1e35;
+    border: 1px solid #0992c230;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #c8dfee;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+    transition: all 0.2s;
+  }
+  .order-item:active { cursor: grabbing; }
+  .order-item:hover { border-color: #0992c2; background: #0f2a44; }
+  .order-item.dragging { opacity: 0.5; border-color: #0992c2; box-shadow: var(--glow-blue); }
+  .order-item.drag-over { border-color: #bf092f; box-shadow: var(--glow-red); }
+  .order-item.correct-pos {
+    border-color: #00e676;
+    background: #00e67610;
+    box-shadow: 0 0 8px #00e67640;
+    color: #00e676;
+  }
+  .order-item.wrong-pos {
+    border-color: #bf092f;
+    background: #bf092f10;
+    color: #bf092f;
+  }
+  .drag-handle {
+    color: #0992c260;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .order-num {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #0992c215;
+    border: 1px solid #0992c230;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    color: #5b99c3;
+  }
+  .check-order-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #0992c2, #0a6e96);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Heebo', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--glow-blue);
+  }
+  .check-order-btn:hover { transform: scale(1.02); }
+  .check-order-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+  /* ── FEEDBACK ── */
+  .feedback-box {
+    display: none;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    animation: fadeUp 0.3s;
+  }
+  .feedback-box.correct-fb {
+    display: block;
+    background: #00e67610;
+    border: 1px solid #00e67640;
+    box-shadow: 0 0 12px #00e67620;
+    color: #a5ffc8;
+  }
+  .feedback-box.wrong-fb {
+    display: block;
+    background: #bf092f10;
+    border: 1px solid #bf092f40;
+    box-shadow: 0 0 12px #bf092f20;
+    color: #ff8fa3;
+  }
+  .feedback-icon {
+    font-size: 18px;
+    margin-bottom: 4px;
+    display: block;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── NEXT BTN ── */
+  .next-btn {
+    display: none;
+    width: 100%;
+    margin-top: 14px;
+    background: linear-gradient(135deg, #0992c2, #0a6e96);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Heebo', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--glow-blue);
+  }
+  .next-btn:hover { transform: scale(1.02); box-shadow: 0 0 18px #0992c280; }
+  .next-btn.visible { display: block; animation: fadeUp 0.3s; }
+
+  /* ── XP TOAST ── */
+  .xp-toast {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: linear-gradient(135deg, #0992c2, #0a6e96);
+    color: #fff;
+    font-weight: 900;
+    font-size: 15px;
+    padding: 8px 20px;
+    border-radius: 20px;
+    box-shadow: var(--glow-blue);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    transition: all 0.4s;
+  }
+  .xp-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── END SCREEN ── */
+  .end-screen {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    margin: 24px 16px 0;
+    background: linear-gradient(145deg, #0d2040 0%, #091828 100%);
+    border: 1px solid #0992c225;
+    border-radius: var(--radius);
+    box-shadow: 0 4px 30px #00000080;
+    padding: 32px 24px 28px;
+    text-align: center;
+    animation: cardIn 0.5s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .end-screen::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #0992c2, transparent);
+    box-shadow: var(--glow-blue);
+  }
+  .end-trophy {
+    font-size: 56px;
+    line-height: 1;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 0 16px #ffd70080);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  .end-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #dff0ff;
+    margin-bottom: 6px;
+  }
+  .end-subtitle {
+    font-size: 14px;
+    color: #5b99c3;
+    margin-bottom: 20px;
+  }
+  .score-display {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 20px;
+  }
+  .score-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .score-num {
+    font-size: 32px;
+    font-weight: 900;
+    color: #0992c2;
+    text-shadow: var(--glow-blue);
+  }
+  .score-label {
+    font-size: 11px;
+    color: #5b99c380;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .perfect-badge {
+    display: none;
+    background: linear-gradient(135deg, #ffd700, #ffaa00);
+    color: #0c2542;
+    font-weight: 900;
+    font-size: 15px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    margin: 0 auto 20px;
+    box-shadow: 0 0 20px #ffd70060;
+    animation: pulse 2s infinite;
+  }
+  .perfect-badge.show { display: inline-block; }
+  .play-again-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #bf092f, #911220);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Heebo', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--glow-red);
+    margin-bottom: 10px;
+  }
+  .play-again-btn:hover { transform: scale(1.03); box-shadow: 0 0 24px #bf092f80; }
+
+  /* ── GAME OVER ── */
+  .gameover-screen {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    margin: 24px 16px 0;
+    background: linear-gradient(145deg, #1a0a10 0%, #0d0510 100%);
+    border: 1px solid #bf092f40;
+    border-radius: var(--radius);
+    box-shadow: 0 4px 30px #bf092f40;
+    padding: 32px 24px 28px;
+    text-align: center;
+    animation: cardIn 0.5s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .gameover-screen::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #bf092f, transparent);
+    box-shadow: var(--glow-red);
+  }
+  .gameover-icon { font-size: 54px; margin-bottom: 10px; line-height: 1; }
+  .gameover-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #ff4060;
+    text-shadow: var(--glow-red);
+    margin-bottom: 8px;
+  }
+  .gameover-sub { font-size: 14px; color: #c06080; margin-bottom: 24px; }
+  .retry-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #bf092f, #911220);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Heebo', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--glow-red);
+  }
+  .retry-btn:hover { transform: scale(1.03); }
+
+  /* ── FOOTER ── */
+  footer {
+    margin-top: auto;
+    padding-top: 30px;
+    font-size: 11px;
+    color: #0992c230;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── SHAKE ANIM ── */
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%,60% { transform: translateX(-6px); }
+    40%,80% { transform: translateX(6px); }
+  }
+  .shake { animation: shake 0.4s; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">⚡ SCALE</div>
+  <div class="hearts-row" id="heartsRow">
+    <span class="heart" id="h0">❤️</span>
+    <span class="heart" id="h1">❤️</span>
+    <span class="heart" id="h2">❤️</span>
+  </div>
+  <div class="xp-display" id="xpDisplay">0 XP</div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <div class="progress-label" id="progressLabel">שאלה 1 מתוך 5</div>
+</div>
+
+<!-- QUESTION CARD -->
+<div class="card" id="questionCard">
+  <span class="q-type-badge" id="typeBadge"></span>
+  <div class="q-text" id="qText"></div>
+
+  <!-- MC -->
+  <div class="options-list" id="mcOptions" style="display:none"></div>
+
+  <!-- T/F -->
+  <div class="tf-row" id="tfOptions" style="display:none"></div>
+
+  <!-- ORDER -->
+  <div id="orderArea" style="display:none">
+    <div class="order-instruction">גרור את הפריטים לסדר הנכון</div>
+    <div class="order-area" id="orderList"></div>
+    <button class="check-order-btn" id="checkOrderBtn" onclick="checkOrder()">בדוק סדר ✓</button>
+  </div>
+
+  <div class="feedback-box" id="feedbackBox">
+    <span class="feedback-icon" id="feedbackIcon"></span>
+    <span id="feedbackText"></span>
+  </div>
+  <button class="next-btn" id="nextBtn" onclick="nextQuestion()">המשך ←</button>
+</div>
+
+<!-- END SCREEN -->
+<div class="end-screen" id="endScreen">
+  <div class="end-trophy" id="endTrophy"></div>
+  <div class="end-title" id="endTitle"></div>
+  <div class="end-subtitle" id="endSubtitle"></div>
+  <div class="score-display">
+    <div class="score-item">
+      <div class="score-num" id="scoreXP"></div>
+      <div class="score-label">XP</div>
+    </div>
+    <div class="score-item">
+      <div class="score-num" id="scoreCorrect"></div>
+      <div class="score-label">נכון</div>
+    </div>
+    <div class="score-item">
+      <div class="score-num" id="scoreWrong"></div>
+      <div class="score-label">שגוי</div>
+    </div>
+  </div>
+  <div class="perfect-badge" id="perfectBadge">🏆 תרגול מושלם</div>
+  <button class="play-again-btn" onclick="restartGame()">שחק שוב 🔄</button>
+</div>
+
+<!-- GAME OVER SCREEN -->
+<div class="gameover-screen" id="gameoverScreen">
+  <div class="gameover-icon">💔</div>
+  <div class="gameover-title">נגמרו הלבבות!</div>
+  <div class="gameover-sub">אל תוותר — בפעם הבאה תגיע רחוק יותר!</div>
+  <button class="retry-btn" onclick="restartGame()">נסה שוב 🔄</button>
+</div>
+
+<!-- XP Toast -->
+<div class="xp-toast" id="xpToast">+10 XP</div>
+
+<footer>נבנה ע"י הלל · סקייל רווחי</footer>
+
+<script>
+(function() {
+  const questions = window.GAME_QUESTIONS || [];
+  let current = 0, xp = 0, hearts = 3, wrong = 0;
+  let answered = false;
+  // shuffle copy
+  const qs = [...questions];
+
+  // drag state
+  let dragSrc = null;
+
+  function init() {
+    current = 0; xp = 0; hearts = 3; wrong = 0; answered = false;
+    updateHearts();
+    updateXP();
+    document.getElementById('endScreen').style.display = 'none';
+    document.getElementById('gameoverScreen').style.display = 'none';
+    document.getElementById('questionCard').style.display = 'block';
+    showQuestion();
+  }
+
+  function updateHearts() {
+    for (let i = 0; i < 3; i++) {
+      const el = document.getElementById('h' + i);
+      if (i < hearts) {
+        el.classList.remove('lost');
+      } else {
+        el.classList.add('lost');
+        el.style.animation = '';
+      }
+    }
+  }
+
+  function updateXP() {
+    document.getElementById('xpDisplay').textContent = xp + ' XP';
+  }
+
+  function showProgress() {
+    const total = qs.length;
+    const pct = (current / total) * 100;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = 'שאלה ' + (current + 1) + ' מתוך ' + total;
+  }
+
+  function showQuestion() {
+    answered = false;
+    const q = qs[current];
+    showProgress();
+
+    // type badge
+    const badge = document.getElementById('typeBadge');
+    if (q.type === 'mc') { badge.className = 'q-type-badge badge-mc'; badge.textContent = 'בחירה'; }
+    if (q.type === 'tf') { badge.className = 'q-type-badge badge-tf'; badge.textContent = 'נכון / לא נכון'; }
+    if (q.type === 'order') { badge.className = 'q-type-badge badge-order'; badge.textContent = 'סדר נכון'; }
+
+    document.getElementById('qText').textContent = q.q;
+
+    // hide all
+    document.getElementById('mcOptions').style.display = 'none';
+    document.getElementById('tfOptions').style.display = 'none';
+    document.getElementById('orderArea').style.display = 'none';
+    document.getElementById('feedbackBox').className = 'feedback-box';
+    document.getElementById('nextBtn').className = 'next-btn';
+    document.getElementById('checkOrderBtn').disabled = false;
+
+    if (q.type === 'mc') renderMC(q);
+    else if (q.type === 'tf') renderTF(q);
+    else if (q.type === 'order') renderOrder(q);
+
+    // animate card
+    const card = document.getElementById('questionCard');
+    card.style.animation = 'none';
+    card.offsetHeight; // reflow
+    card.style.animation = 'cardIn 0.35s cubic-bezier(.4,0,.2,1)';
+  }
+
+  function renderMC(q) {
+    const cont = document.getElementById('mcOptions');
+    cont.style.display = 'flex';
+    cont.innerHTML = '';
+    const letters = ['א', 'ב', 'ג', 'ד'];
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerHTML = '<span class="opt-letter">' + letters[i] + '</span>' + opt;
+      btn.onclick = () => answerMC(i, q, cont);
+      cont.appendChild(btn);
+    });
+  }
+
+  function answerMC(i, q, cont) {
+    if (answered) return;
+    answered = true;
+    const btns = cont.querySelectorAll('.option-btn');
+    btns.forEach(b => b.disabled = true);
+    if (i === q.answer) {
+      btns[i].classList.add('correct');
+      showFeedback(true, q.explain);
+      gainXP();
+    } else {
+      btns[i].classList.add('wrong');
+      btns[q.answer].classList.add('correct');
+      showFeedback(false, q.explain);
+      loseHeart();
+    }
+    showNext();
+  }
+
+  function renderTF(q) {
+    const cont = document.getElementById('tfOptions');
+    cont.style.display = 'grid';
+    cont.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'tf-btn';
+      btn.textContent = opt;
+      btn.onclick = () => answerTF(i, q, cont);
+      cont.appendChild(btn);
+    });
+  }
+
+  function answerTF(i, q, cont) {
+    if (answered) return;
+    answered = true;
+    const btns = cont.querySelectorAll('.tf-btn');
+    btns.forEach(b => b.disabled = true);
+    if (i === q.answer) {
+      btns[i].classList.add('correct');
+      showFeedback(true, q.explain);
+      gainXP();
+    } else {
+      btns[i].classList.add('wrong');
+      btns[q.answer].classList.add('correct');
+      showFeedback(false, q.explain);
+      loseHeart();
+    }
+    showNext();
+  }
+
+  function renderOrder(q) {
+    const area = document.getElementById('orderArea');
+    area.style.display = 'block';
+    const list = document.getElementById('orderList');
+    list.innerHTML = '';
+
+    // shuffled display order
+    const shuffled = q.options.map((text, idx) => ({ text, origIdx: idx }));
+    shuffled.sort(() => Math.random() - 0.5);
+
+    shuffled.forEach((item, pos) => {
+      const el = document.createElement('div');
+      el.className = 'order-item';
+      el.draggable = true;
+      el.dataset.origIdx = item.origIdx;
+      el.innerHTML = '<span class="drag-handle">⣿</span><span class="order-num">' + (pos + 1) + '</span>' + item.text;
+
+      el.addEventListener('dragstart', e => {
+        dragSrc = el;
+        el.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      el.addEventListener('dragend', () => {
+        el.classList.remove('dragging');
+        document.querySelectorAll('.order-item').forEach(x => x.classList.remove('drag-over'));
+        updateOrderNums();
+      });
+      el.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        document.querySelectorAll('.order-item').forEach(x => x.classList.remove('drag-over'));
+        el.classList.add('drag-over');
+        if (dragSrc && dragSrc !== el) {
+          const parent = el.parentNode;
+          const items = [...parent.children];
+          const srcIdx = items.indexOf(dragSrc);
+          const tgtIdx = items.indexOf(el);
+          if (srcIdx < tgtIdx) parent.insertBefore(dragSrc, el.nextSibling);
+          else parent.insertBefore(dragSrc, el);
+        }
+      });
+      el.addEventListener('drop', e => { e.preventDefault(); });
+
+      // touch support
+      addTouchDrag(el);
+
+      list.appendChild(el);
+    });
+  }
+
+  function addTouchDrag(el) {
+    let startY, origIdx2;
+    el.addEventListener('touchstart', e => {
+      startY = e.touches[0].clientY;
+      el.classList.add('dragging');
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const y = e.touches[0].clientY;
+      const parent = el.parentNode;
+      const items = [...parent.children];
+      items.forEach(item => {
+        const rect = item.getBoundingClientRect();
+        const mid = rect.top + rect.height / 2;
+        if (item !== el && y < mid && parent.querySelector('.dragging')) {
+          parent.insertBefore(el, item);
+        }
+      });
+      updateOrderNums();
+    }, { passive: false });
+    el.addEventListener('touchend', () => {
+      el.classList.remove('dragging');
+      updateOrderNums();
+    });
+  }
+
+  function updateOrderNums() {
+    const items = document.querySelectorAll('#orderList .order-item');
+    items.forEach((item, i) => {
+      const numEl = item.querySelector('.order-num');
+      if (numEl) numEl.textContent = (i + 1);
+    });
+  }
+
+  function checkOrder() {
+    if (answered) return;
+    answered = true;
+    const q = qs[current];
+    const items = document.querySelectorAll('#orderList .order-item');
+    const userOrder = [...items].map(el => parseInt(el.dataset.origIdx));
+    const isCorrect = JSON.stringify(userOrder) === JSON.stringify(q.correctOrder);
+
+    items.forEach((el, i) => {
+      if (userOrder[i] === q.correctOrder[i]) {
+        el.classList.add('correct-pos');
+      } else {
+        el.classList.add('wrong-pos');
+      }
+    });
+
+    document.getElementById('checkOrderBtn').disabled = true;
+
+    if (isCorrect) {
+      showFeedback(true, q.explain);
+      gainXP();
+    } else {
+      showFeedback(false, q.explain);
+      loseHeart();
+    }
+    showNext();
+  }
+
+  function showFeedback(correct, explain) {
+    const box = document.getElementById('feedbackBox');
+    const icon = document.getElementById('feedbackIcon');
+    const text = document.getElementById('feedbackText');
+    if (correct) {
+      box.className = 'feedback-box correct-fb';
+      icon.textContent = '✅';
+      text.textContent = explain;
+    } else {
+      box.className = 'feedback-box wrong-fb';
+      icon.textContent = '❌';
+      text.textContent = explain;
+    }
+  }
+
+  function showNext() {
+    document.getElementById('nextBtn').className = 'next-btn visible';
+    document.getElementById('nextBtn').textContent = current + 1 < qs.length ? 'המשך ←' : 'סיום 🏁';
+  }
+
+  function gainXP() {
+    xp += 10;
+    updateXP();
+    const toast = document.getElementById('xpToast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1400);
+  }
+
+  function loseHeart() {
+    wrong++;
+    hearts--;
+    updateHearts();
+    const card = document.getElementById('questionCard');
+    card.classList.add('shake');
+    setTimeout(() => card.classList.remove('shake'), 400);
+    if (hearts <= 0) {
+      setTimeout(showGameOver, 900);
+    }
+  }
+
+  function nextQuestion() {
+    if (hearts <= 0) return;
+    current++;
+    if (current >= qs.length) {
+      showEnd();
+    } else {
+      showQuestion();
+    }
+  }
+
+  function showEnd() {
+    document.getElementById('questionCard').style.display = 'none';
+    const screen = document.getElementById('endScreen');
+    screen.style.display = 'block';
+    const perfect = wrong === 0;
+    document.getElementById('endTrophy').textContent = perfect ? '🏆' : '🎯';
+    document.getElementById('endTitle').textContent = perfect ? 'מושלם לחלוטין!' : 'כל הכבוד!';
+    document.getElementById('endSubtitle').textContent = perfect ? 'פגעת בכל השאלות!' : 'סיימת את כל השאלות';
+    document.getElementById('scoreXP').textContent = xp;
+    document.getElementById('scoreCorrect').textContent = qs.length - wrong;
+    document.getElementById('scoreWrong').textContent = wrong;
+    if (perfect) document.getElementById('perfectBadge').classList.add('show');
+    else document.getElementById('perfectBadge').classList.remove('show');
+    // confetti effect on perfect
+    if (perfect) doGlow();
+  }
+
+  function doGlow() {
+    const screen = document.getElementById('endScreen');
+    screen.style.boxShadow = '0 0 60px #0992c260, 0 0 120px #0992c220';
+    setTimeout(() => screen.style.boxShadow = '', 2000);
+  }
+
+  function showGameOver() {
+    document.getElementById('questionCard').style.display = 'none';
+    document.getElementById('gameoverScreen').style.display = 'block';
+  }
+
+  function restartGame() {
+    document.getElementById('endScreen').style.display = 'none';
+    document.getElementById('gameoverScreen').style.display = 'none';
+    init();
+  }
+
+  // expose
+  window.nextQuestion = nextQuestion;
+  window.checkOrder = checkOrder;
+  window.restartGame = restartGame;
+
+  // start
+  init();
+})();
+</script>
+</body>
+</html>

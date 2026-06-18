@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>משחק תרגול — סקייל רווחי</title>
+<script src="questions.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0c2542;
+    --navy-light: #163558;
+    --blue: #0992c2;
+    --blue-mid: #5b99c3;
+    --blue-soft: #daeef8;
+    --red: #bf092f;
+    --red-dark: #911220;
+    --frost: #E8F1F2;
+    --white: #ffffff;
+    --gray: #8ba3b8;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--navy);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: var(--frost);
+    overflow-x: hidden;
+  }
+
+  /* ===== LAYOUT ===== */
+  #app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 12px 12px 0;
+  }
+
+  /* ===== TOP BAR ===== */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .hearts {
+    display: flex;
+    gap: 4px;
+    font-size: 18px;
+  }
+  .xp-badge {
+    margin-right: auto;
+    background: var(--blue);
+    color: #fff;
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* ===== MAP TRAIL ===== */
+  .map-container {
+    position: relative;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .map-svg-wrap {
+    width: 100%;
+    overflow: visible;
+  }
+
+  /* ===== QUESTION CARD ===== */
+  .question-card {
+    background: var(--navy-light);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 10px;
+    flex: 1;
+  }
+  .q-label {
+    font-size: 11px;
+    color: var(--blue-mid);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .q-text {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 14px;
+    color: var(--frost);
+  }
+
+  /* ===== OPTIONS ===== */
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option-btn {
+    background: var(--navy);
+    border: 2px solid var(--blue-mid);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: var(--frost);
+    text-align: right;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .option-btn:active { transform: scale(0.97); }
+  .option-btn.selected { border-color: var(--blue); background: #0992c222; }
+  .option-btn.correct { border-color: #22c55e; background: #22c55e22; color: #a7f3d0; }
+  .option-btn.wrong   { border-color: var(--red); background: var(--red-dark)22; color: #fca5a5; }
+  .option-btn:disabled { cursor: default; }
+
+  /* ===== TF ===== */
+  .tf-row { display: flex; gap: 10px; }
+  .tf-row .option-btn { flex: 1; text-align: center; font-weight: 700; font-size: 16px; }
+
+  /* ===== ORDER ===== */
+  .order-list { display: flex; flex-direction: column; gap: 8px; }
+  .order-item {
+    background: var(--navy);
+    border: 2px solid var(--blue-mid);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: var(--frost);
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .order-item .drag-handle { color: var(--blue-mid); font-size: 18px; flex-shrink: 0; }
+  .order-item.over { border-color: var(--blue); background: #0992c233; }
+  .order-item.correct-order { border-color: #22c55e; background: #22c55e22; }
+  .order-item.wrong-order   { border-color: var(--red); background: var(--red-dark)22; }
+
+  /* ===== FEEDBACK ===== */
+  .feedback-box {
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback-box.correct { background: #22c55e22; border: 1.5px solid #22c55e; color: #a7f3d0; }
+  .feedback-box.wrong   { background: var(--red-dark)33; border: 1.5px solid var(--red); color: #fca5a5; }
+  .feedback-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+
+  /* ===== ACTION BTN ===== */
+  .action-btn {
+    display: block;
+    width: 100%;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .action-btn:active { background: var(--blue-mid); }
+  .action-btn:disabled { background: #345; cursor: default; }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    flex: 1;
+    padding: 20px 10px;
+  }
+  .screen.active { display: flex; }
+
+  .screen-icon { font-size: 64px; margin-bottom: 16px; }
+  .screen-title { font-size: 24px; font-weight: 800; margin-bottom: 10px; }
+  .screen-sub { font-size: 15px; color: var(--blue-mid); margin-bottom: 22px; line-height: 1.5; }
+  .screen-badge {
+    background: linear-gradient(135deg, var(--blue) 0%, #0d6fa5 100%);
+    border-radius: 18px;
+    padding: 14px 24px;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 20px #0992c266;
+  }
+
+  .play-btn {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 16px;
+    padding: 16px 40px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* ===== FOOTER ===== */
+  footer {
+    text-align: center;
+    font-size: 10px;
+    color: var(--gray);
+    padding: 8px 0 6px;
+    opacity: 0.7;
+  }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes popIn {
+    0%   { transform: scale(0.7); opacity: 0; }
+    70%  { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .pop { animation: popIn 0.35s ease forwards; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25%      { transform: translateX(-6px); }
+    75%      { transform: translateX(6px); }
+  }
+  .shake { animation: shake 0.3s ease; }
+
+  @keyframes pinMove {
+    0%   { opacity: 0; transform: translateY(-16px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .pin-anim { animation: pinMove 0.5s ease forwards; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- START SCREEN -->
+  <div id="screen-start" class="screen active">
+    <div class="screen-icon">🗺️</div>
+    <div class="screen-title">מסע המשפכים</div>
+    <div class="screen-sub">5 תחנות · 3 לבבות · תרגול מה-שלמדת</div>
+    <button class="play-btn" onclick="startGame()">▶ צא למסע</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="screen-game" class="screen">
+    <div style="width:100%;display:flex;flex-direction:column;flex:1;">
+
+      <!-- Top bar -->
+      <div class="top-bar">
+        <div class="hearts" id="hearts-display"></div>
+        <div class="xp-badge" id="xp-display">⚡ 0 XP</div>
+      </div>
+
+      <!-- Map -->
+      <div class="map-container">
+        <svg id="map-svg" class="map-svg-wrap" viewBox="0 0 340 72" xmlns="http://www.w3.org/2000/svg">
+          <!-- Trail path -->
+          <path id="trail-path" d="" fill="none" stroke="#1e4a6b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 6"/>
+          <path id="trail-done" d="" fill="none" stroke="#0992c2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Stations rendered by JS -->
+          <g id="stations-group"></g>
+          <!-- Avatar pin -->
+          <g id="avatar-pin" class="pin-anim">
+            <circle id="pin-glow" cx="0" cy="0" r="14" fill="#0992c244"/>
+            <circle id="pin-circle" cx="0" cy="0" r="10" fill="#0992c2" stroke="#fff" stroke-width="2"/>
+            <text id="pin-emoji" x="0" y="4" text-anchor="middle" font-size="12">🧑</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Question card -->
+      <div class="question-card">
+        <div class="q-label" id="q-label">שאלה 1 מתוך 5</div>
+        <div class="q-text" id="q-text"></div>
+        <div id="q-options"></div>
+        <div class="feedback-box" id="feedback-box">
+          <div class="feedback-title" id="feedback-title"></div>
+          <div id="feedback-explain"></div>
+        </div>
+        <button class="action-btn" id="action-btn" onclick="handleAction()" disabled>בדוק</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WIN SCREEN -->
+  <div id="screen-win" class="screen">
+    <div class="screen-icon pop">🏆</div>
+    <div class="screen-title">כל הכבוד!</div>
+    <div class="screen-badge" id="win-badge">תרגול מושלם 🏆</div>
+    <div class="screen-sub" id="win-score"></div>
+    <button class="play-btn" onclick="startGame()">שחק שוב</button>
+  </div>
+
+  <!-- LOSE SCREEN -->
+  <div id="screen-lose" class="screen">
+    <div class="screen-icon">💔</div>
+    <div class="screen-title">אזלו הלבבות</div>
+    <div class="screen-sub" id="lose-score"></div>
+    <button class="play-btn" onclick="startGame()">נסה שוב</button>
+  </div>
+
+  <footer>נבנה ע"י הלל · סקייל רווחי</footer>
+</div>
+
+<script>
+// ===== MAP GEOMETRY =====
+const STOPS = [
+  { x: 30,  y: 52 },
+  { x: 90,  y: 20 },
+  { x: 170, y: 46 },
+  { x: 250, y: 18 },
+  { x: 310, y: 48 },
+];
+const STOP_EMOJIS = ['🚀','💡','⚡','🎯','🏁'];
+
+function buildPath(stops) {
+  if (!stops.length) return '';
+  let d = `M ${stops[0].x} ${stops[0].y}`;
+  for (let i = 1; i < stops.length; i++) {
+    const prev = stops[i - 1], curr = stops[i];
+    const cx = (prev.x + curr.x) / 2;
+    d += ` Q ${cx} ${prev.y} ${curr.x} ${curr.y}`;
+  }
+  return d;
+}
+
+function buildPartialPath(stops, upToIndex) {
+  if (upToIndex <= 0) return '';
+  return buildPath(stops.slice(0, upToIndex + 1));
+}
+
+function renderMap(currentStop) {
+  const svg = document.getElementById('map-svg');
+  document.getElementById('trail-path').setAttribute('d', buildPath(STOPS));
+  document.getElementById('trail-done').setAttribute('d', buildPartialPath(STOPS, currentStop));
+
+  // Stations
+  const g = document.getElementById('stations-group');
+  g.innerHTML = '';
+  STOPS.forEach((s, i) => {
+    const done = i <= currentStop;
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', s.x); circle.setAttribute('cy', s.y); circle.setAttribute('r', 14);
+    circle.setAttribute('fill', done ? '#0992c2' : '#163558');
+    circle.setAttribute('stroke', done ? '#5b99c3' : '#1e4a6b');
+    circle.setAttribute('stroke-width', '2');
+    g.appendChild(circle);
+
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    txt.setAttribute('x', s.x); txt.setAttribute('y', s.y + 5);
+    txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('font-size', '13');
+    txt.textContent = STOP_EMOJIS[i];
+    g.appendChild(txt);
+
+    // Station number label
+    const num = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    num.setAttribute('x', s.x); num.setAttribute('y', s.y + 24);
+    num.setAttribute('text-anchor', 'middle'); num.setAttribute('font-size', '9');
+    num.setAttribute('fill', '#5b99c3');
+    num.textContent = i + 1;
+    g.appendChild(num);
+  });
+
+  // Avatar pin
+  const pinStop = Math.max(0, currentStop);
+  const ps = STOPS[pinStop];
+  document.getElementById('pin-glow').setAttribute('cx', ps.x);
+  document.getElementById('pin-glow').setAttribute('cy', ps.y - 28);
+  document.getElementById('pin-circle').setAttribute('cx', ps.x);
+  document.getElementById('pin-circle').setAttribute('cy', ps.y - 28);
+  document.getElementById('pin-emoji').setAttribute('x', ps.x);
+  document.getElementById('pin-emoji').setAttribute('y', ps.y - 24);
+
+  const pin = document.getElementById('avatar-pin');
+  pin.classList.remove('pin-anim');
+  void pin.offsetWidth;
+  pin.classList.add('pin-anim');
+}
+
+// ===== GAME STATE =====
+let questions, qIdx, hearts, xp, currentStop, selected, dragState;
+
+function showScreen(id) {
+  ['screen-start','screen-game','screen-win','screen-lose'].forEach(s => {
+    const el = document.getElementById(s);
+    el.classList.remove('active');
+    el.style.display = '';
+  });
+  const target = document.getElementById(id);
+  target.classList.add('active');
+  target.style.display = 'flex';
+}
+
+function startGame() {
+  questions = [...(window.GAME_QUESTIONS || [])];
+  qIdx = 0; hearts = 3; xp = 0; currentStop = -1; selected = null;
+  showScreen('screen-game');
+  renderHearts();
+  renderXP();
+  renderMap(0);
+  loadQuestion();
+}
+
+function renderHearts() {
+  document.getElementById('hearts-display').innerHTML =
+    Array.from({length: 3}, (_, i) => `<span>${i < hearts ? '❤️' : '🖤'}</span>`).join('');
+}
+function renderXP() {
+  document.getElementById('xp-display').textContent = `⚡ ${xp} XP`;
+}
+
+// ===== QUESTION LOADER =====
+function loadQuestion() {
+  if (qIdx >= questions.length) { endWin(); return; }
+  const q = questions[qIdx];
+  selected = null;
+  dragState = null;
+
+  document.getElementById('q-label').textContent = `שאלה ${qIdx + 1} מתוך ${questions.length}`;
+  document.getElementById('q-text').textContent = q.q;
+
+  const fb = document.getElementById('feedback-box');
+  fb.style.display = 'none'; fb.className = 'feedback-box';
+
+  const btn = document.getElementById('action-btn');
+  btn.textContent = 'בדוק'; btn.disabled = true;
+  btn.onclick = handleAction;
+
+  const container = document.getElementById('q-options');
+  container.innerHTML = '';
+
+  if (q.type === 'mc') renderMC(q, container);
+  else if (q.type === 'tf') renderTF(q, container);
+  else if (q.type === 'order') renderOrder(q, container);
+}
+
+// ===== MC =====
+function renderMC(q, container) {
+  const div = document.createElement('div');
+  div.className = 'options';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => {
+      div.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selected = i;
+      document.getElementById('action-btn').disabled = false;
+    };
+    div.appendChild(btn);
+  });
+  container.appendChild(div);
+}
+
+// ===== TF =====
+function renderTF(q, container) {
+  const div = document.createElement('div');
+  div.className = 'tf-row';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => {
+      div.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selected = i;
+      document.getElementById('action-btn').disabled = false;
+    };
+    div.appendChild(btn);
+  });
+  container.appendChild(div);
+}
+
+// ===== ORDER (drag-and-drop with touch) =====
+function renderOrder(q, container) {
+  // Current order is indices into q.options
+  const orderState = q.options.map((_, i) => i);
+  const div = document.createElement('div');
+  div.className = 'order-list';
+  div.id = 'order-list';
+
+  function rebuildList() {
+    div.innerHTML = '';
+    orderState.forEach((optIdx, pos) => {
+      const item = document.createElement('div');
+      item.className = 'order-item';
+      item.dataset.pos = pos;
+      item.innerHTML = `<span class="drag-handle">⠿</span><span>${q.options[optIdx]}</span>`;
+      addDragEvents(item, pos);
+      div.appendChild(item);
+    });
+  }
+
+  let draggedPos = null, overPos = null;
+
+  function addDragEvents(item, pos) {
+    // Mouse
+    item.addEventListener('mousedown', e => { draggedPos = pos; item.style.opacity = '0.5'; });
+    item.addEventListener('mouseover', e => {
+      if (draggedPos !== null && draggedPos !== pos) {
+        overPos = pos;
+        div.querySelectorAll('.order-item').forEach(el => el.classList.remove('over'));
+        item.classList.add('over');
+      }
+    });
+
+    // Touch
+    item.addEventListener('touchstart', e => {
+      draggedPos = pos; item.style.opacity = '0.5';
+    }, { passive: true });
+    item.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      const orderItem = target && target.closest('.order-item');
+      if (orderItem && orderItem !== item) {
+        overPos = parseInt(orderItem.dataset.pos);
+        div.querySelectorAll('.order-item').forEach(el => el.classList.remove('over'));
+        orderItem.classList.add('over');
+      }
+    }, { passive: false });
+    item.addEventListener('touchend', e => {
+      if (draggedPos !== null && overPos !== null && draggedPos !== overPos) {
+        const tmp = orderState[draggedPos];
+        orderState[draggedPos] = orderState[overPos];
+        orderState[overPos] = tmp;
+        rebuildList();
+      }
+      div.querySelectorAll('.order-item').forEach(el => { el.classList.remove('over'); el.style.opacity = ''; });
+      draggedPos = null; overPos = null;
+      document.getElementById('action-btn').disabled = false;
+      dragState = [...orderState];
+    });
+  }
+
+  document.addEventListener('mouseup', () => {
+    if (draggedPos !== null && overPos !== null && draggedPos !== overPos) {
+      const tmp = orderState[draggedPos];
+      orderState[draggedPos] = orderState[overPos];
+      orderState[overPos] = tmp;
+      rebuildList();
+    }
+    div.querySelectorAll('.order-item').forEach(el => { el.classList.remove('over'); el.style.opacity = ''; });
+    draggedPos = null; overPos = null;
+    document.getElementById('action-btn').disabled = false;
+    dragState = [...orderState];
+  });
+
+  rebuildList();
+  container.appendChild(div);
+  // enable check immediately (any order is a valid attempt)
+  setTimeout(() => { document.getElementById('action-btn').disabled = false; }, 100);
+  dragState = [...orderState];
+}
+
+// ===== CHECK =====
+function handleAction() {
+  const btn = document.getElementById('action-btn');
+  if (btn.textContent === 'הבא') { nextQuestion(); return; }
+
+  const q = questions[qIdx];
+  let correct = false;
+
+  if (q.type === 'mc' || q.type === 'tf') {
+    correct = (selected === q.answer);
+    const opts = document.querySelectorAll('.option-btn');
+    opts.forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.answer) b.classList.add('correct');
+      else if (i === selected && !correct) b.classList.add('wrong');
+    });
+  } else if (q.type === 'order') {
+    const order = dragState || q.options.map((_, i) => i);
+    correct = JSON.stringify(order) === JSON.stringify(q.correctOrder);
+    const items = document.querySelectorAll('.order-item');
+    items.forEach((item, pos) => {
+      item.style.cursor = 'default';
+      if (order[pos] === q.correctOrder[pos]) item.classList.add('correct-order');
+      else item.classList.add('wrong-order');
+    });
+  }
+
+  showFeedback(correct, q.explain);
+
+  if (correct) {
+    xp += 10; renderXP();
+    currentStop = Math.min(qIdx, STOPS.length - 1);
+    renderMap(currentStop);
+  } else {
+    hearts--; renderHearts();
+    const qCard = document.querySelector('.question-card');
+    qCard.classList.add('shake');
+    setTimeout(() => qCard.classList.remove('shake'), 350);
+    if (hearts <= 0) { setTimeout(endLose, 900); return; }
+  }
+
+  btn.textContent = 'הבא'; btn.disabled = false;
+}
+
+function showFeedback(correct, explain) {
+  const fb = document.getElementById('feedback-box');
+  const title = document.getElementById('feedback-title');
+  const exp = document.getElementById('feedback-explain');
+  fb.className = 'feedback-box ' + (correct ? 'correct' : 'wrong');
+  title.textContent = correct ? '✅ נכון!' : '❌ לא מדויק';
+  exp.textContent = explain;
+  fb.style.display = 'block';
+  fb.classList.add('pop');
+}
+
+function nextQuestion() {
+  qIdx++;
+  if (qIdx >= questions.length) { endWin(); return; }
+  loadQuestion();
+}
+
+function endWin() {
+  renderMap(STOPS.length - 1);
+  document.getElementById('win-score').textContent = `צברת ${xp} XP עם ${hearts} לבבות נותרים 💙`;
+  const badge = document.getElementById('win-badge');
+  if (hearts === 3) badge.textContent = 'תרגול מושלם 🏆';
+  else badge.textContent = `השלמת את המסע! ⭐ ${xp} XP`;
+  badge.classList.add('pop');
+  showScreen('screen-win');
+}
+
+function endLose() {
+  document.getElementById('lose-score').textContent = `הגעת לשאלה ${qIdx + 1} וצברת ${xp} XP. אפשר לנסות שוב!`;
+  showScreen('screen-lose');
+}
+
+// Init: show start screen cleanly
+showScreen('screen-start');
+</script>
+</body>
+</html>

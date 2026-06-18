@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סקייל רווחי — משחק תרגול</title>
+<script src="questions.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0c2542;
+    --blue: #0992c2;
+    --blue-light: #5b99c3;
+    --red: #bf092f;
+    --red-dark: #911220;
+    --white: #ffffff;
+    --black: #000000;
+    --border: 3px solid #000;
+    --shadow: 5px 5px 0 #000;
+    --shadow-sm: 3px 3px 0 #000;
+  }
+
+  body {
+    font-family: 'Arial Black', Arial, sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+  }
+
+  /* ===== HEADER ===== */
+  #header {
+    width: 100%;
+    max-width: 520px;
+    background: var(--blue);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  #header h1 {
+    font-size: 1.1rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--white);
+    text-shadow: 2px 2px 0 #000;
+  }
+
+  /* Hearts */
+  #hearts {
+    display: flex;
+    gap: 4px;
+    font-size: 1.4rem;
+  }
+
+  .heart.dead { opacity: 0.25; filter: grayscale(1); }
+
+  /* XP */
+  #xp-badge {
+    background: var(--navy);
+    border: var(--border);
+    color: var(--blue-light);
+    font-size: 0.85rem;
+    font-weight: 900;
+    padding: 4px 10px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* ===== PROGRESS BAR ===== */
+  #progress-wrap {
+    width: 100%;
+    max-width: 520px;
+    height: 14px;
+    background: var(--black);
+    border: var(--border);
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  #progress-bar {
+    height: 100%;
+    background: var(--blue);
+    transition: width 0.35s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ===== CARD ===== */
+  #game-card {
+    width: 100%;
+    max-width: 520px;
+    background: var(--white);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    color: var(--black);
+    padding: 20px 18px 14px;
+    position: relative;
+  }
+
+  #q-label {
+    font-size: 0.7rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--red);
+    margin-bottom: 10px;
+  }
+
+  #q-text {
+    font-size: 1.25rem;
+    font-weight: 900;
+    line-height: 1.45;
+    margin-bottom: 20px;
+    color: var(--navy);
+  }
+
+  /* ===== OPTIONS ===== */
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .opt-btn {
+    background: var(--navy);
+    color: var(--white);
+    border: var(--border);
+    box-shadow: var(--shadow-sm);
+    padding: 13px 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: right;
+    line-height: 1.4;
+    transition: transform 0.07s, box-shadow 0.07s;
+    position: relative;
+  }
+
+  .opt-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #000; }
+
+  .opt-btn.selected-correct {
+    background: #1a7a3e;
+    border-color: #000;
+    box-shadow: var(--shadow-sm);
+  }
+  .opt-btn.selected-wrong {
+    background: var(--red-dark);
+    border-color: #000;
+  }
+  .opt-btn.reveal-correct {
+    background: #1a7a3e;
+    opacity: 0.7;
+    box-shadow: none;
+  }
+  .opt-btn:disabled { cursor: default; }
+
+  /* TF */
+  .tf-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .tf-btn {
+    padding: 18px 10px;
+    font-size: 1.15rem;
+    font-weight: 900;
+    text-align: center;
+    border: var(--border);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform 0.07s, box-shadow 0.07s;
+  }
+  .tf-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #000; }
+  .tf-btn.true-btn  { background: var(--blue); color: var(--white); }
+  .tf-btn.false-btn { background: var(--red);  color: var(--white); }
+  .tf-btn.selected-correct { background: #1a7a3e !important; }
+  .tf-btn.selected-wrong   { background: var(--red-dark) !important; }
+  .tf-btn:disabled { cursor: default; opacity: 0.9; }
+
+  /* ORDER */
+  #order-area {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .order-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--navy);
+    color: var(--white);
+    border: var(--border);
+    box-shadow: var(--shadow-sm);
+    padding: 11px 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: grab;
+    user-select: none;
+    line-height: 1.4;
+  }
+
+  .order-item.dragging { opacity: 0.5; cursor: grabbing; }
+  .order-item.drop-target { outline: 3px dashed var(--blue-light); }
+
+  .order-handle {
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    color: var(--blue-light);
+  }
+
+  .order-num {
+    background: var(--blue);
+    color: var(--white);
+    font-size: 0.85rem;
+    font-weight: 900;
+    padding: 2px 7px;
+    border: 2px solid #000;
+    flex-shrink: 0;
+  }
+
+  #check-order-btn {
+    width: 100%;
+    background: var(--blue);
+    color: var(--white);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 14px;
+    font-size: 1.05rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: transform 0.07s, box-shadow 0.07s;
+  }
+  #check-order-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #000; }
+  #check-order-btn:disabled { opacity: 0.5; cursor: default; }
+
+  /* ===== FEEDBACK ===== */
+  #feedback {
+    width: 100%;
+    max-width: 520px;
+    margin-top: 12px;
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 14px 16px;
+    display: none;
+    animation: popIn 0.2s ease;
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+  }
+
+  #feedback.correct { background: #1a7a3e; color: #fff; }
+  #feedback.wrong   { background: var(--red-dark); color: #fff; }
+
+  #feedback-icon { font-size: 1.8rem; margin-bottom: 6px; }
+  #feedback-title { font-size: 1rem; font-weight: 900; margin-bottom: 8px; text-transform: uppercase; }
+  #feedback-explain { font-size: 0.92rem; font-weight: 600; line-height: 1.55; }
+
+  #next-btn {
+    margin-top: 12px;
+    width: 100%;
+    background: var(--white);
+    color: var(--black);
+    border: var(--border);
+    box-shadow: var(--shadow-sm);
+    padding: 12px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: transform 0.07s, box-shadow 0.07s;
+  }
+  #next-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #000; }
+
+  /* ===== END SCREENS ===== */
+  .end-screen {
+    width: 100%;
+    max-width: 520px;
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 30px 20px;
+    text-align: center;
+    display: none;
+    animation: popIn 0.25s ease;
+  }
+
+  #win-screen { background: var(--blue); }
+  #fail-screen { background: var(--red-dark); }
+
+  .end-screen h2 {
+    font-size: 1.8rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    text-shadow: 3px 3px 0 #000;
+  }
+
+  .end-screen .score {
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: var(--white);
+    text-shadow: 4px 4px 0 #000;
+    margin: 10px 0;
+    display: block;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--white);
+    color: var(--navy);
+    border: var(--border);
+    box-shadow: var(--shadow-sm);
+    font-size: 1rem;
+    font-weight: 900;
+    padding: 8px 16px;
+    margin: 14px 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .end-screen p {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 18px;
+    opacity: 0.9;
+    line-height: 1.5;
+  }
+
+  .replay-btn {
+    background: var(--navy);
+    color: var(--white);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 14px 28px;
+    font-size: 1.05rem;
+    font-weight: 900;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    transition: transform 0.07s, box-shadow 0.07s;
+  }
+  .replay-btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 #000; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    margin-top: auto;
+    padding-top: 20px;
+    font-size: 0.68rem;
+    color: rgba(255,255,255,0.35);
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <h1>סקייל רווחי</h1>
+  <div id="hearts"></div>
+  <div id="xp-badge">XP: <span id="xp-val">0</span></div>
+</div>
+
+<!-- PROGRESS -->
+<div id="progress-wrap">
+  <div id="progress-bar" style="width:0%"></div>
+</div>
+
+<!-- GAME CARD -->
+<div id="game-card">
+  <div id="q-label"></div>
+  <div id="q-text"></div>
+  <div id="options-container"></div>
+</div>
+
+<!-- FEEDBACK -->
+<div id="feedback">
+  <div id="feedback-icon"></div>
+  <div id="feedback-title"></div>
+  <div id="feedback-explain"></div>
+  <button id="next-btn" onclick="nextQuestion()">המשך ←</button>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="win-screen" class="end-screen">
+  <h2>כל הכבוד!</h2>
+  <span class="score" id="win-score"></span>
+  <div class="badge" id="win-badge"></div>
+  <p id="win-msg"></p>
+  <button class="replay-btn" onclick="restartGame()">שחק שוב</button>
+</div>
+
+<!-- FAIL SCREEN -->
+<div id="fail-screen" class="end-screen">
+  <h2>נגמרו הלבבות</h2>
+  <span class="score" id="fail-score"></span>
+  <p>לא נורא — תרגול עושה מאסטר!</p>
+  <button class="replay-btn" onclick="restartGame()">נסה שוב</button>
+</div>
+
+<footer>נבנה ע"י הלל</footer>
+
+<script>
+(function() {
+
+  const MAX_HEARTS = 3;
+  const XP_PER_Q = 10;
+  let questions, qIndex, hearts, xp, answered;
+  let orderItems = [];
+  let dragSrc = null;
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function initGame() {
+    questions = shuffle([...window.GAME_QUESTIONS]);
+    qIndex = 0; hearts = MAX_HEARTS; xp = 0; answered = false;
+    document.getElementById('win-screen').style.display = 'none';
+    document.getElementById('fail-screen').style.display = 'none';
+    document.getElementById('game-card').style.display = 'block';
+    document.getElementById('progress-wrap').style.display = 'block';
+    document.getElementById('header').style.display = 'flex';
+    document.getElementById('feedback').style.display = 'none';
+    renderHearts();
+    renderXP();
+    renderProgress();
+    renderQuestion();
+  }
+
+  function renderHearts() {
+    const el = document.getElementById('hearts');
+    el.innerHTML = '';
+    for (let i = 0; i < MAX_HEARTS; i++) {
+      const s = document.createElement('span');
+      s.textContent = '❤️';
+      s.className = 'heart' + (i >= hearts ? ' dead' : '');
+      el.appendChild(s);
+    }
+  }
+
+  function renderXP() {
+    document.getElementById('xp-val').textContent = xp;
+  }
+
+  function renderProgress() {
+    const pct = (qIndex / questions.length) * 100;
+    document.getElementById('progress-bar').style.width = pct + '%';
+  }
+
+  function renderQuestion() {
+    answered = false;
+    document.getElementById('feedback').style.display = 'none';
+    const q = questions[qIndex];
+    const typeLabel = { mc: 'בחר תשובה אחת', tf: 'נכון / לא נכון', order: 'סדר את הפריטים' };
+    document.getElementById('q-label').textContent =
+      'שאלה ' + (qIndex + 1) + ' מתוך ' + questions.length + ' · ' + typeLabel[q.type];
+    document.getElementById('q-text').textContent = q.q;
+
+    const cont = document.getElementById('options-container');
+    cont.innerHTML = '';
+
+    if (q.type === 'mc') renderMC(q, cont);
+    else if (q.type === 'tf') renderTF(q, cont);
+    else if (q.type === 'order') renderOrder(q, cont);
+  }
+
+  /* ---- MC ---- */
+  function renderMC(q, cont) {
+    const list = document.createElement('div');
+    list.className = 'options-list';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.textContent = opt;
+      btn.onclick = () => handleMC(q, i, list);
+      list.appendChild(btn);
+    });
+    cont.appendChild(list);
+  }
+
+  function handleMC(q, chosen, list) {
+    if (answered) return;
+    answered = true;
+    const btns = list.querySelectorAll('.opt-btn');
+    btns.forEach(b => b.disabled = true);
+    const correct = chosen === q.answer;
+    btns[chosen].classList.add(correct ? 'selected-correct' : 'selected-wrong');
+    if (!correct) btns[q.answer].classList.add('reveal-correct');
+    showFeedback(correct, q.explain);
+    if (correct) xp += XP_PER_Q; else loseHeart();
+    renderXP();
+  }
+
+  /* ---- TF ---- */
+  function renderTF(q, cont) {
+    const grid = document.createElement('div');
+    grid.className = 'tf-grid';
+    [0, 1].forEach(i => {
+      const btn = document.createElement('button');
+      btn.className = 'tf-btn ' + (i === 0 ? 'true-btn' : 'false-btn');
+      btn.textContent = q.options[i];
+      btn.onclick = () => handleTF(q, i, grid);
+      grid.appendChild(btn);
+    });
+    cont.appendChild(grid);
+  }
+
+  function handleTF(q, chosen, grid) {
+    if (answered) return;
+    answered = true;
+    const btns = grid.querySelectorAll('.tf-btn');
+    btns.forEach(b => b.disabled = true);
+    const correct = chosen === q.answer;
+    btns[chosen].classList.add(correct ? 'selected-correct' : 'selected-wrong');
+    showFeedback(correct, q.explain);
+    if (correct) xp += XP_PER_Q; else loseHeart();
+    renderXP();
+  }
+
+  /* ---- ORDER ---- */
+  function renderOrder(q, cont) {
+    orderItems = shuffle([...q.options.map((t, i) => ({ text: t, origIdx: i }))]);
+
+    const area = document.createElement('div');
+    area.id = 'order-area';
+
+    function buildItems() {
+      area.innerHTML = '';
+      orderItems.forEach((item, pos) => {
+        const div = document.createElement('div');
+        div.className = 'order-item';
+        div.draggable = true;
+        div.dataset.pos = pos;
+        div.innerHTML =
+          '<span class="order-handle">☰</span>' +
+          '<span class="order-num">' + (pos + 1) + '</span>' +
+          '<span>' + item.text + '</span>';
+
+        div.addEventListener('dragstart', e => {
+          dragSrc = pos;
+          div.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        div.addEventListener('dragend', () => div.classList.remove('dragging'));
+        div.addEventListener('dragover', e => { e.preventDefault(); div.classList.add('drop-target'); });
+        div.addEventListener('dragleave', () => div.classList.remove('drop-target'));
+        div.addEventListener('drop', e => {
+          e.preventDefault();
+          div.classList.remove('drop-target');
+          if (dragSrc === null || dragSrc === pos) return;
+          const tmp = orderItems[dragSrc];
+          orderItems.splice(dragSrc, 1);
+          orderItems.splice(pos, 0, tmp);
+          buildItems();
+        });
+
+        // Touch support (swap adjacent)
+        let touchStartY = 0;
+        div.addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; }, {passive:true});
+        div.addEventListener('touchend', e => {
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dy) < 10) return;
+          const p = parseInt(div.dataset.pos);
+          const neighbor = dy < 0 ? p - 1 : p + 1;
+          if (neighbor < 0 || neighbor >= orderItems.length) return;
+          const tmp = orderItems[p];
+          orderItems[p] = orderItems[neighbor];
+          orderItems[neighbor] = tmp;
+          buildItems();
+        });
+
+        area.appendChild(div);
+      });
+    }
+
+    buildItems();
+    cont.appendChild(area);
+
+    const checkBtn = document.createElement('button');
+    checkBtn.id = 'check-order-btn';
+    checkBtn.textContent = 'בדוק סדר';
+    checkBtn.onclick = () => handleOrder(q, checkBtn);
+    cont.appendChild(checkBtn);
+  }
+
+  function handleOrder(q, btn) {
+    if (answered) return;
+    answered = true;
+    btn.disabled = true;
+    const userOrder = orderItems.map(it => it.origIdx);
+    const correct = JSON.stringify(userOrder) === JSON.stringify(q.correctOrder);
+    showFeedback(correct, q.explain);
+    if (correct) xp += XP_PER_Q; else loseHeart();
+    renderXP();
+  }
+
+  /* ---- FEEDBACK ---- */
+  function showFeedback(correct, explain) {
+    const fb = document.getElementById('feedback');
+    fb.className = correct ? 'correct' : 'wrong';
+    document.getElementById('feedback-icon').textContent = correct ? '✅' : '❌';
+    document.getElementById('feedback-title').textContent = correct ? 'מצוין!' : 'לא נכון';
+    document.getElementById('feedback-explain').textContent = explain;
+    fb.style.display = 'block';
+    if (hearts <= 0) {
+      document.getElementById('next-btn').textContent = 'צפה בתוצאות';
+    }
+  }
+
+  function loseHeart() {
+    if (hearts > 0) hearts--;
+    renderHearts();
+  }
+
+  /* ---- NEXT ---- */
+  window.nextQuestion = function() {
+    if (hearts <= 0) { showFail(); return; }
+    qIndex++;
+    if (qIndex >= questions.length) { showWin(); return; }
+    renderProgress();
+    renderQuestion();
+  };
+
+  /* ---- END ---- */
+  function showWin() {
+    hide();
+    const ws = document.getElementById('win-screen');
+    ws.style.display = 'block';
+    document.getElementById('win-score').textContent = xp + ' XP';
+    const perfect = xp === questions.length * XP_PER_Q;
+    document.getElementById('win-badge').textContent = perfect
+      ? 'תרגול מושלם 🏆'
+      : 'השלמת את המשחק 🎯';
+    document.getElementById('win-msg').textContent = perfect
+      ? 'ענית נכון על כל השאלות — אתה מוכן לסקייל!'
+      : 'כל שאלה שחזרת עליה חיזקה את הידע שלך.';
+  }
+
+  function showFail() {
+    hide();
+    const fs = document.getElementById('fail-screen');
+    fs.style.display = 'block';
+    document.getElementById('fail-score').textContent = xp + ' XP';
+  }
+
+  function hide() {
+    document.getElementById('game-card').style.display = 'none';
+    document.getElementById('progress-wrap').style.display = 'none';
+    document.getElementById('feedback').style.display = 'none';
+  }
+
+  window.restartGame = function() { initGame(); };
+
+  // Boot
+  if (window.GAME_QUESTIONS && window.GAME_QUESTIONS.length) {
+    initGame();
+  } else {
+    document.getElementById('game-card').innerHTML =
+      '<p style="color:red;font-weight:900">שגיאה: questions.js לא נטען</p>';
+  }
+
+})();
+</script>
+</body>
+</html>

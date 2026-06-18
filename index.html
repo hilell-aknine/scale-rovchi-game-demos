@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>סקייל רווחי — 10 וריאציות משחק תרגול</title>
+<style>
+  :root{ --navy:#0c2542; --blue:#0992c2; --blue2:#5b99c3; --red:#bf092f; --frost:#E8F1F2; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{ margin:0; font-family:'Heebo','Segoe UI',system-ui,sans-serif; background:var(--navy);
+        color:#fff; min-height:100vh; padding:env(safe-area-inset-top) 0 2rem; }
+  header{ text-align:center; padding:1.8rem 1.2rem 1.2rem; }
+  header h1{ margin:0 0 .35rem; font-size:1.5rem; }
+  header p{ margin:0; color:var(--blue2); font-size:.95rem; line-height:1.5; }
+  .hint{ background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); border-radius:14px;
+         margin:1rem 1.2rem; padding:.85rem 1rem; font-size:.86rem; color:#cfe3ec; line-height:1.55; }
+  .grid{ display:grid; grid-template-columns:1fr; gap:.9rem; padding:.4rem 1.2rem; max-width:560px; margin:0 auto; }
+  @media(min-width:600px){ .grid{ grid-template-columns:1fr 1fr; } }
+  a.card{ display:flex; align-items:center; justify-content:space-between; gap:.8rem;
+          background:linear-gradient(135deg,rgba(9,146,194,.18),rgba(255,255,255,.05));
+          border:1px solid rgba(91,153,195,.35); border-radius:16px; padding:1.05rem 1.15rem;
+          text-decoration:none; color:#fff; transition:transform .12s, border-color .12s, background .12s; }
+  a.card:active{ transform:scale(.97); }
+  a.card:hover{ border-color:var(--blue); background:linear-gradient(135deg,rgba(9,146,194,.3),rgba(255,255,255,.07)); }
+  .num{ flex:0 0 auto; width:42px; height:42px; border-radius:12px; background:var(--blue);
+        display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.1rem; color:#fff; }
+  .meta{ flex:1 1 auto; }
+  .meta b{ display:block; font-size:1.05rem; }
+  .meta span{ font-size:.82rem; color:var(--blue2); }
+  .go{ flex:0 0 auto; font-size:.85rem; font-weight:700; color:var(--blue2); }
+  footer{ text-align:center; margin-top:1.6rem; font-size:.78rem; color:rgba(255,255,255,.5); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🎮 משחק התרגול — 10 וריאציות</h1>
+    <p>סקייל רווחי · אותו תוכן אמיתי מהשיעור, 10 סגנונות שונים</p>
+  </header>
+  <div class="hint">פתח כל אחת, שחק כמה שניות, ותגיד לי איזו הכי אהבת (אפשר גם כמה). את הזוכה נחבר לפורטל האמיתי.</div>
+  <div class="grid" id="grid"></div>
+  <footer>נבנה ע"י הלל</footer>
+<script>
+  var items = [
+    ["1","דואלינגו קלאסי","ידידותי, מעוגל, צל 3D וקונפטי"],
+    ["2","מינימליסטי נקי","לבן, אוורירי, טיפוגרפיה גדולה"],
+    ["3","דארק ניאון / גיימר","כהה עם זוהר ניאון, אנרגטי"],
+    ["4","כרטיסים מתהפכים","כרטיס 3D שמתהפך לפידבק"],
+    ["5","פרימיום יוקרתי","נייבי עמוק, אלגנטי ורגוע"],
+    ["6","שעשועון טלוויזיה","דרמטי, טיימר ואורות במה"],
+    ["7","מסע / לוח משחק","שביל עם תחנות ואווטאר מתקדם"],
+    ["8","ברוטליסטי נועז","גבולות עבים, ניגודיות חזקה"],
+    ["9","גלסמורפיזם","זכוכית מטושטשת, רך ומודרני"],
+    ["10","צבעוני קפיצי","אנימציות באונס, כיפי וקליל"]
+  ];
+  var g = document.getElementById('grid');
+  items.forEach(function(it){
+    var a = document.createElement('a');
+    a.className = 'card'; a.href = 'game-v'+it[0]+'.html';
+    a.innerHTML = '<div class="num">'+it[0]+'</div>'+
+      '<div class="meta"><b>'+it[1]+'</b><span>'+it[2]+'</span></div>'+
+      '<div class="go">פתח ›</div>';
+    g.appendChild(a);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>תרגול משפך שיווקי — סקייל רווחי</title>
+<style>
+  :root {
+    --navy: #0c2542;
+    --blue: #0992c2;
+    --blue-light: #5b99c3;
+    --red: #bf092f;
+    --red-dark: #911220;
+    --frost: #E8F1F2;
+    --white: #ffffff;
+    --correct: #22c55e;
+    --wrong: #ef4444;
+    --shadow-btn: 0 5px 0 rgba(0,0,0,0.25);
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--frost);
+    font-family: 'Segoe UI', 'Arial Hebrew', Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    direction: rtl;
+  }
+
+  /* ───────── PROGRESS BAR ───────── */
+  .progress-wrap {
+    width: 100%;
+    background: var(--navy);
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hearts {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .heart {
+    font-size: 22px;
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .heart.lost {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 14px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--blue-light));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .xp-badge {
+    background: var(--blue);
+    color: white;
+    border-radius: 99px;
+    padding: 3px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* ───────── MAIN CARD ───────── */
+  .game-wrap {
+    width: 100%;
+    max-width: 520px;
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mascot-row {
+    text-align: center;
+    font-size: 44px;
+    margin: 8px 0 4px;
+    animation: bounce-in 0.5s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  @keyframes bounce-in {
+    from { transform: scale(0.4); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .q-label {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--blue);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .q-text {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--navy);
+    text-align: center;
+    line-height: 1.55;
+    box-shadow: 0 3px 12px rgba(9,146,194,0.1);
+    margin-bottom: 20px;
+  }
+
+  /* ───────── MC / TF BUTTONS ───────── */
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .opt-btn {
+    background: var(--white);
+    border: 2.5px solid var(--blue-light);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--navy);
+    cursor: pointer;
+    text-align: right;
+    direction: rtl;
+    box-shadow: var(--shadow-btn);
+    transition: transform 0.1s, box-shadow 0.1s, background 0.15s, border-color 0.15s;
+    position: relative;
+    -webkit-tap-highlight-color: transparent;
+    width: 100%;
+    line-height: 1.4;
+  }
+
+  .opt-btn:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.18);
+  }
+
+  .opt-btn.selected {
+    border-color: var(--blue);
+    background: #eaf5fb;
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.1);
+  }
+
+  .opt-btn.correct {
+    border-color: var(--correct);
+    background: #dcfce7;
+    box-shadow: 0 5px 0 #16a34a;
+    color: #15803d;
+  }
+
+  .opt-btn.wrong {
+    border-color: var(--wrong);
+    background: #fee2e2;
+    box-shadow: 0 5px 0 #b91c1c;
+    color: #b91c1c;
+    transform: translateY(0);
+  }
+
+  .opt-btn:disabled { cursor: default; }
+
+  .tf-wrap {
+    display: flex;
+    gap: 12px;
+  }
+
+  .tf-wrap .opt-btn {
+    flex: 1;
+    text-align: center;
+    font-size: 18px;
+  }
+
+  /* ───────── ORDER TYPE ───────── */
+  .order-instructions {
+    font-size: 13px;
+    color: var(--blue);
+    text-align: center;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  .order-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .order-item {
+    background: var(--white);
+    border: 2.5px solid var(--blue-light);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-btn);
+    transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    text-align: right;
+    direction: rtl;
+    line-height: 1.4;
+  }
+
+  .order-item:active:not(.picked):not(.correct):not(.wrong) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.15);
+  }
+
+  .order-num {
+    background: var(--navy);
+    color: white;
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .order-item.picked {
+    background: #eaf5fb;
+    border-color: var(--blue);
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(9,146,194,0.3);
+    opacity: 0.7;
+    cursor: default;
+  }
+
+  .order-item.correct {
+    border-color: var(--correct);
+    background: #dcfce7;
+    box-shadow: 0 5px 0 #16a34a;
+  }
+
+  .order-item.wrong {
+    border-color: var(--wrong);
+    background: #fee2e2;
+    box-shadow: 0 5px 0 #b91c1c;
+  }
+
+  /* ───────── FEEDBACK PANEL ───────── */
+  .feedback-panel {
+    margin-top: 16px;
+    border-radius: var(--radius);
+    padding: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    display: none;
+    animation: slide-up 0.3s ease;
+  }
+
+  @keyframes slide-up {
+    from { transform: translateY(10px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+
+  .feedback-panel.show { display: block; }
+
+  .feedback-panel.correct-fb {
+    background: #dcfce7;
+    border: 2px solid #16a34a;
+    color: #15803d;
+  }
+
+  .feedback-panel.wrong-fb {
+    background: #fee2e2;
+    border: 2px solid #b91c1c;
+    color: #b91c1c;
+  }
+
+  .fb-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .fb-explain {
+    font-size: 13px;
+    font-weight: 500;
+    color: inherit;
+    opacity: 0.85;
+  }
+
+  /* ───────── NEXT BUTTON ───────── */
+  .next-btn {
+    margin-top: 20px;
+    width: 100%;
+    padding: 16px;
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #046b96;
+    transition: transform 0.1s, box-shadow 0.1s;
+    display: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .next-btn:active {
+    transform: translateY(5px);
+    box-shadow: 0 1px 0 #046b96;
+  }
+
+  .next-btn.show { display: block; }
+
+  /* ───────── CONFETTI CANVAS ───────── */
+  #confetti-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ───────── END SCREEN ───────── */
+  .end-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px 20px;
+    gap: 16px;
+    flex: 1;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .end-screen.show { display: flex; }
+
+  .end-mascot { font-size: 72px; animation: bounce-in 0.6s cubic-bezier(.34,1.56,.64,1); }
+
+  .end-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.3;
+  }
+
+  .end-score {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 18px 32px;
+    box-shadow: 0 4px 20px rgba(9,146,194,0.15);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .score-xp {
+    font-size: 40px;
+    font-weight: 900;
+    color: var(--blue);
+  }
+
+  .score-label {
+    font-size: 14px;
+    color: var(--navy);
+    opacity: 0.7;
+    font-weight: 600;
+  }
+
+  .perfect-badge {
+    background: linear-gradient(135deg, var(--blue), var(--navy));
+    color: white;
+    border-radius: 99px;
+    padding: 10px 24px;
+    font-size: 16px;
+    font-weight: 800;
+    box-shadow: 0 4px 0 #046b96;
+  }
+
+  .replay-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--navy);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.3);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+
+  .replay-btn:active {
+    transform: translateY(5px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+  }
+
+  /* ───────── HEARTS LOST SCREEN ───────── */
+  .fail-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 32px 20px;
+    gap: 16px;
+    flex: 1;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .fail-screen.show { display: flex; }
+
+  .fail-mascot { font-size: 72px; animation: bounce-in 0.5s cubic-bezier(.34,1.56,.64,1); }
+
+  .fail-title {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--red);
+    line-height: 1.3;
+  }
+
+  .fail-sub {
+    font-size: 15px;
+    color: var(--navy);
+    opacity: 0.75;
+  }
+
+  /* ───────── HEART SHAKE ───────── */
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+  }
+
+  .heart.shake { animation: shake 0.4s ease; }
+
+  /* ───────── BOUNCE ANSWER ───────── */
+  @keyframes correct-bounce {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.06); }
+    70%  { transform: scale(0.97); }
+    100% { transform: scale(1); }
+  }
+
+  .bounce-correct { animation: correct-bounce 0.45s ease; }
+
+  /* ───────── FOOTER ───────── */
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--navy);
+    opacity: 0.35;
+    padding: 8px 0 14px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<!-- PROGRESS BAR -->
+<div class="progress-wrap" id="progress-wrap">
+  <div class="hearts" id="hearts">
+    <span class="heart" id="h1">❤️</span>
+    <span class="heart" id="h2">❤️</span>
+    <span class="heart" id="h3">❤️</span>
+  </div>
+  <div class="bar-track">
+    <div class="bar-fill" id="bar-fill" style="width:0%"></div>
+  </div>
+  <div class="xp-badge" id="xp-badge">⚡ 0 XP</div>
+</div>
+
+<!-- GAME AREA -->
+<div class="game-wrap" id="game-wrap">
+  <div class="mascot-row" id="mascot">🎓</div>
+  <div class="q-label" id="q-label">שאלה 1 מתוך 5</div>
+  <div class="q-text" id="q-text"></div>
+  <div id="options-area"></div>
+  <div class="feedback-panel" id="feedback-panel">
+    <div class="fb-title" id="fb-title"></div>
+    <div class="fb-explain" id="fb-explain"></div>
+  </div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">המשך ←</button>
+</div>
+
+<!-- END SCREEN -->
+<div class="end-screen" id="end-screen">
+  <div class="end-mascot" id="end-mascot">🏆</div>
+  <div class="end-title" id="end-title">סיימת את התרגול!</div>
+  <div class="end-score">
+    <div class="score-xp" id="score-xp">0 XP</div>
+    <div class="score-label" id="score-label"></div>
+  </div>
+  <div class="perfect-badge" id="perfect-badge" style="display:none">תרגול מושלם 🏆</div>
+  <button class="replay-btn" onclick="restartGame()">🔄 שחק שוב</button>
+</div>
+
+<!-- FAIL SCREEN -->
+<div class="fail-screen" id="fail-screen">
+  <div class="fail-mascot">💔</div>
+  <div class="fail-title">אזלו הלבבות!</div>
+  <div class="fail-sub">לא נורא — כל ניסיון מלמד משהו חדש.</div>
+  <div class="end-score">
+    <div class="score-xp" id="fail-xp">0 XP</div>
+    <div class="score-label">השגת עד כה</div>
+  </div>
+  <button class="replay-btn" onclick="restartGame()">🔄 נסה שוב</button>
+</div>
+
+<footer>נבנה ע"י הלל</footer>
+
+<script src="questions.js"></script>
+<script>
+// ─── STATE ────────────────────────────────────────────────
+let questions = [];
+let qi = 0;
+let hearts = 3;
+let xp = 0;
+let mistakes = 0;
+let answered = false;
+
+// order state
+let orderSelected = [];
+let orderDone = false;
+
+// confetti
+const canvas = document.getElementById('confetti-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let animFrame = null;
+
+// ─── INIT ─────────────────────────────────────────────────
+function init() {
+  if (!window.GAME_QUESTIONS || !window.GAME_QUESTIONS.length) {
+    document.getElementById('q-text').textContent = 'שגיאה: questions.js לא נטען.';
+    return;
+  }
+  questions = window.GAME_QUESTIONS;
+  qi = 0; hearts = 3; xp = 0; mistakes = 0;
+  updateHearts();
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  orderSelected = [];
+  orderDone = false;
+
+  const q = questions[qi];
+  const total = questions.length;
+
+  // label + progress
+  document.getElementById('q-label').textContent = `שאלה ${qi+1} מתוך ${total}`;
+  document.getElementById('bar-fill').style.width = `${(qi / total) * 100}%`;
+
+  // mascot per type
+  const mascots = { mc: '🧠', tf: '🤔', order: '📋' };
+  const masEl = document.getElementById('mascot');
+  masEl.textContent = mascots[q.type] || '🎓';
+  masEl.style.animation = 'none';
+  void masEl.offsetWidth;
+  masEl.style.animation = 'bounce-in 0.5s cubic-bezier(.34,1.56,.64,1)';
+
+  document.getElementById('q-text').textContent = q.q;
+
+  // feedback hide
+  const fb = document.getElementById('feedback-panel');
+  fb.className = 'feedback-panel';
+  document.getElementById('next-btn').className = 'next-btn';
+
+  // render options
+  const area = document.getElementById('options-area');
+  area.innerHTML = '';
+
+  if (q.type === 'mc') {
+    renderMC(q, area);
+  } else if (q.type === 'tf') {
+    renderTF(q, area);
+  } else if (q.type === 'order') {
+    renderOrder(q, area);
+  }
+}
+
+// ─── MC ───────────────────────────────────────────────────
+function renderMC(q, area) {
+  const list = document.createElement('div');
+  list.className = 'options-list';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = opt;
+    btn.onclick = () => selectMC(i, q, list);
+    list.appendChild(btn);
+  });
+  area.appendChild(list);
+}
+
+function selectMC(idx, q, listEl) {
+  if (answered) return;
+  answered = true;
+  const btns = listEl.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+  btns[idx].classList.add('selected');
+
+  if (idx === q.answer) {
+    btns[idx].classList.add('correct');
+    btns[idx].classList.add('bounce-correct');
+    xp += 10;
+    showFeedback(true, q.explain);
+    triggerConfetti();
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.answer].classList.add('correct');
+    loseHeart();
+    showFeedback(false, q.explain);
+    mistakes++;
+  }
+  updateXP();
+}
+
+// ─── TF ───────────────────────────────────────────────────
+function renderTF(q, area) {
+  const wrap = document.createElement('div');
+  wrap.className = 'tf-wrap';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = opt;
+    btn.onclick = () => selectTF(i, q, wrap);
+    wrap.appendChild(btn);
+  });
+  area.appendChild(wrap);
+}
+
+function selectTF(idx, q, wrapEl) {
+  if (answered) return;
+  answered = true;
+  const btns = wrapEl.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+
+  if (idx === q.answer) {
+    btns[idx].classList.add('correct', 'bounce-correct');
+    xp += 10;
+    showFeedback(true, q.explain);
+    triggerConfetti();
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.answer].classList.add('correct');
+    loseHeart();
+    showFeedback(false, q.explain);
+    mistakes++;
+  }
+  updateXP();
+}
+
+// ─── ORDER ────────────────────────────────────────────────
+function renderOrder(q, area) {
+  const inst = document.createElement('div');
+  inst.className = 'order-instructions';
+  inst.textContent = 'לחצו על הצעדים לפי הסדר הנכון:';
+  area.appendChild(inst);
+
+  const list = document.createElement('div');
+  list.className = 'order-list';
+  list.id = 'order-list';
+
+  q.options.forEach((opt, i) => {
+    const item = document.createElement('div');
+    item.className = 'order-item';
+    item.dataset.idx = i;
+
+    const num = document.createElement('div');
+    num.className = 'order-num';
+    num.textContent = '?';
+    item.appendChild(num);
+
+    const txt = document.createElement('span');
+    txt.textContent = opt;
+    item.appendChild(txt);
+
+    item.onclick = () => pickOrderItem(i, q, list);
+    list.appendChild(item);
+  });
+  area.appendChild(list);
+}
+
+function pickOrderItem(idx, q, listEl) {
+  if (orderDone || answered) return;
+  const items = listEl.querySelectorAll('.order-item');
+  const item = [...items].find(el => parseInt(el.dataset.idx) === idx);
+  if (!item || item.classList.contains('picked')) return;
+
+  orderSelected.push(idx);
+  const step = orderSelected.length;
+  item.classList.add('picked');
+  item.querySelector('.order-num').textContent = step;
+
+  if (orderSelected.length === q.options.length) {
+    // evaluate
+    orderDone = true;
+    answered = true;
+    const correct = JSON.stringify(orderSelected) === JSON.stringify(q.correctOrder);
+
+    items.forEach(el => {
+      const elIdx = parseInt(el.dataset.idx);
+      const posInSelected = orderSelected.indexOf(elIdx);
+      const posInCorrect = q.correctOrder.indexOf(elIdx);
+      if (posInSelected === posInCorrect) {
+        el.classList.add('correct');
+      } else {
+        el.classList.add('wrong');
+      }
+    });
+
+    if (correct) {
+      xp += 10;
+      showFeedback(true, q.explain);
+      triggerConfetti();
+    } else {
+      loseHeart();
+      showFeedback(false, q.explain);
+      mistakes++;
+    }
+    updateXP();
+  }
+}
+
+// ─── FEEDBACK ─────────────────────────────────────────────
+function showFeedback(isCorrect, explain) {
+  const fb = document.getElementById('feedback-panel');
+  const title = document.getElementById('fb-title');
+  const expl = document.getElementById('fb-explain');
+
+  if (isCorrect) {
+    fb.className = 'feedback-panel show correct-fb';
+    const msgs = ['מצוין! 🎉', 'כל הכבוד! ✨', 'נכון לגמרי! 💪', 'אחלה! 🔥'];
+    title.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+  } else {
+    fb.className = 'feedback-panel show wrong-fb';
+    title.textContent = 'לא בדיוק...';
+  }
+  expl.textContent = explain;
+
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+// ─── NEXT ─────────────────────────────────────────────────
+function nextQuestion() {
+  if (hearts <= 0) return;
+  qi++;
+  if (qi >= questions.length) {
+    showEndScreen();
+  } else {
+    showQuestion();
+  }
+}
+
+// ─── HEARTS ───────────────────────────────────────────────
+function updateHearts() {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`h${i}`);
+    if (i <= hearts) {
+      el.classList.remove('lost');
+    } else {
+      el.classList.add('lost');
+    }
+  }
+}
+
+function loseHeart() {
+  if (hearts > 0) hearts--;
+  updateHearts();
+  // shake the hearts row
+  const lostEl = document.getElementById(`h${hearts + 1}`);
+  if (lostEl) {
+    lostEl.classList.add('shake');
+    setTimeout(() => lostEl.classList.remove('shake'), 500);
+  }
+  if (hearts <= 0) {
+    setTimeout(showFailScreen, 1400);
+  }
+}
+
+function updateXP() {
+  document.getElementById('xp-badge').textContent = `⚡ ${xp} XP`;
+}
+
+// ─── END ──────────────────────────────────────────────────
+function showEndScreen() {
+  document.getElementById('game-wrap').style.display = 'none';
+  document.getElementById('bar-fill').style.width = '100%';
+
+  const endEl = document.getElementById('end-screen');
+  endEl.classList.add('show');
+
+  document.getElementById('score-xp').textContent = `${xp} XP`;
+  const correct = questions.length - mistakes;
+  document.getElementById('score-label').textContent = `${correct} מתוך ${questions.length} נכונות`;
+
+  if (mistakes === 0) {
+    document.getElementById('end-mascot').textContent = '🏆';
+    document.getElementById('end-title').textContent = 'מושלם לחלוטין!';
+    document.getElementById('perfect-badge').style.display = 'block';
+    triggerConfetti(true);
+  } else {
+    document.getElementById('end-mascot').textContent = '🎓';
+    document.getElementById('end-title').textContent = 'כל הכבוד, סיימת!';
+  }
+}
+
+function showFailScreen() {
+  document.getElementById('game-wrap').style.display = 'none';
+  document.getElementById('fail-screen').classList.add('show');
+  document.getElementById('fail-xp').textContent = `${xp} XP`;
+}
+
+function restartGame() {
+  document.getElementById('end-screen').classList.remove('show');
+  document.getElementById('fail-screen').classList.remove('show');
+  document.getElementById('game-wrap').style.display = 'flex';
+  stopConfetti();
+  init();
+}
+
+// ─── CONFETTI ─────────────────────────────────────────────
+function triggerConfetti(big = false) {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  particles = [];
+  const count = big ? 120 : 45;
+  const colors = ['#0992c2','#5b99c3','#E8F1F2','#22c55e','#fbbf24','#e879f9'];
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: -10,
+      r: Math.random() * 7 + 3,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 4,
+      vy: Math.random() * 3 + 2,
+      rot: Math.random() * 360,
+      rotV: (Math.random() - 0.5) * 6,
+      opacity: 1,
+      shape: Math.random() > 0.5 ? 'rect' : 'circle'
+    });
+  }
+  if (animFrame) cancelAnimationFrame(animFrame);
+  animateConfetti();
+}
+
+function animateConfetti() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.07;
+    p.rot += p.rotV;
+    p.opacity -= 0.008;
+    ctx.globalAlpha = Math.max(0, p.opacity);
+    ctx.fillStyle = p.color;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot * Math.PI / 180);
+    if (p.shape === 'rect') {
+      ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+  ctx.globalAlpha = 1;
+  particles = particles.filter(p => p.opacity > 0 && p.y < canvas.height + 20);
+  if (particles.length > 0) {
+    animFrame = requestAnimationFrame(animateConfetti);
+  } else {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+function stopConfetti() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles = [];
+}
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+// ─── START ────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

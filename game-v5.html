@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>תרגול — סקייל רווחי</title>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;500;700;900&family=Heebo:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:   #0c2542;
+    --navy2:  #0d2d50;
+    --blue:   #0992c2;
+    --blue2:  #5b99c3;
+    --red:    #bf092f;
+    --red2:   #911220;
+    --frost:  #E8F1F2;
+    --frost2: #c8dde0;
+    --white:  #ffffff;
+    --text:   #d8eaf0;
+    --muted:  #7fa8bc;
+    --line:   rgba(91,153,195,0.18);
+    --correct-bg: rgba(9,146,194,0.12);
+    --wrong-bg:   rgba(191,9,47,0.12);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'Heebo', sans-serif;
+    font-weight: 300;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ── Layout ── */
+  .app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 48px;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 24px 20px 0;
+  }
+
+  .hearts {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .heart {
+    font-size: 18px;
+    transition: transform 0.3s, opacity 0.3s;
+  }
+
+  .heart.lost {
+    opacity: 0.18;
+    transform: scale(0.8);
+  }
+
+  .progress-wrap {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue2), var(--blue));
+    border-radius: 3px;
+    transition: width 0.55s cubic-bezier(.4,0,.2,1);
+  }
+
+  .xp-badge {
+    font-family: 'Heebo', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--blue2);
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  /* ── Card ── */
+  .card {
+    width: 100%;
+    max-width: 640px;
+    margin: 28px 20px 0;
+    background: var(--navy2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 32px 28px 28px;
+    position: relative;
+    flex: 1;
+  }
+
+  /* ── Question number ── */
+  .q-meta {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    font-weight: 400;
+  }
+
+  /* ── Question text ── */
+  .q-text {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--frost);
+    margin-bottom: 28px;
+  }
+
+  /* ── Type label ── */
+  .type-label {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--blue2);
+    background: rgba(91,153,195,0.1);
+    border: 1px solid rgba(91,153,195,0.2);
+    border-radius: 4px;
+    padding: 3px 8px;
+    margin-bottom: 20px;
+  }
+
+  /* ── Options ── */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text);
+    text-align: right;
+    font-size: 15px;
+    font-family: 'Heebo', sans-serif;
+    font-weight: 300;
+    line-height: 1.5;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .opt::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--blue);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+
+  .opt:hover:not(:disabled)::before { opacity: 0.04; }
+  .opt:hover:not(:disabled) { border-color: rgba(91,153,195,0.4); transform: translateY(-1px); }
+
+  .opt-letter {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+
+  .opt.correct { background: var(--correct-bg); border-color: var(--blue); }
+  .opt.correct .opt-letter { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  .opt.wrong { background: var(--wrong-bg); border-color: var(--red); }
+  .opt.wrong .opt-letter { background: var(--red); border-color: var(--red); color: #fff; }
+
+  .opt:disabled { cursor: default; }
+
+  /* ── TF special ── */
+  .tf-wrap { display: flex; gap: 12px; }
+  .tf-wrap .opt { flex: 1; justify-content: center; flex-direction: column; text-align: center; font-size: 17px; font-weight: 500; }
+  .tf-wrap .opt-letter { display: none; }
+
+  /* ── Order ── */
+  .order-container { display: flex; flex-direction: column; gap: 10px; }
+
+  .order-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    cursor: grab;
+    color: var(--text);
+    font-size: 15px;
+    font-family: 'Heebo', sans-serif;
+    font-weight: 300;
+    line-height: 1.5;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s, box-shadow 0.15s;
+    user-select: none;
+  }
+
+  .order-item:active { cursor: grabbing; }
+
+  .order-item.dragging {
+    opacity: 0.5;
+    transform: scale(0.98);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+
+  .order-item.drag-over {
+    border-color: var(--blue2);
+    background: rgba(91,153,195,0.06);
+  }
+
+  .order-num {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .drag-hint {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 6px;
+    letter-spacing: 0.06em;
+  }
+
+  .order-item.correct-order { background: var(--correct-bg); border-color: var(--blue); }
+  .order-item.wrong-order   { background: var(--wrong-bg);   border-color: var(--red); }
+
+  /* ── Confirm button ── */
+  .btn-confirm {
+    margin-top: 20px;
+    width: 100%;
+    padding: 15px;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Heebo', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: background 0.2s, transform 0.15s, opacity 0.2s;
+  }
+
+  .btn-confirm:hover:not(:disabled) { background: #0780ab; transform: translateY(-1px); }
+  .btn-confirm:disabled { opacity: 0.4; cursor: default; transform: none; }
+
+  /* ── Feedback ── */
+  .feedback {
+    margin-top: 20px;
+    padding: 18px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.65;
+    display: none;
+    animation: fadeUp 0.3s ease;
+  }
+
+  .feedback.show { display: block; }
+
+  .feedback.correct-fb {
+    background: var(--correct-bg);
+    border: 1px solid rgba(9,146,194,0.25);
+  }
+
+  .feedback.wrong-fb {
+    background: var(--wrong-bg);
+    border: 1px solid rgba(191,9,47,0.25);
+  }
+
+  .fb-title {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .fb-title.correct-fb { color: var(--blue); }
+  .fb-title.wrong-fb   { color: #e05070; }
+
+  .fb-explain { color: var(--text); }
+
+  .btn-next {
+    margin-top: 16px;
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: var(--blue2);
+    border: 1px solid rgba(91,153,195,0.35);
+    border-radius: 10px;
+    font-family: 'Heebo', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  }
+
+  .btn-next:hover { background: rgba(91,153,195,0.07); border-color: var(--blue2); transform: translateY(-1px); }
+
+  /* ── End screen ── */
+  .end-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 48px 20px 32px;
+    width: 100%;
+    max-width: 560px;
+    animation: fadeUp 0.5s ease;
+  }
+
+  .end-screen.show { display: flex; }
+
+  .end-icon {
+    font-size: 56px;
+    margin-bottom: 20px;
+    line-height: 1;
+  }
+
+  .end-title {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--frost);
+    margin-bottom: 10px;
+    line-height: 1.25;
+  }
+
+  .end-sub {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  .score-ring {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 28px;
+    background: rgba(9,146,194,0.06);
+  }
+
+  .score-num {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--frost);
+    line-height: 1;
+  }
+
+  .score-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .badge-perfect {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: 1px solid rgba(9,146,194,0.3);
+    border-radius: 24px;
+    background: rgba(9,146,194,0.08);
+    color: var(--blue2);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    margin-bottom: 32px;
+  }
+
+  .btn-replay {
+    padding: 15px 40px;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Heebo', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .btn-replay:hover { background: #0780ab; transform: translateY(-2px); }
+
+  /* ── Game screen wrapper ── */
+  .game-screen { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .game-screen.hide { display: none; }
+
+  /* ── Footer ── */
+  footer {
+    margin-top: 40px;
+    font-size: 11px;
+    color: rgba(127,168,188,0.35);
+    letter-spacing: 0.08em;
+    text-align: center;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+  }
+
+  .shake { animation: shake 0.45s ease; }
+
+  /* ── Responsive ── */
+  @media (max-width: 480px) {
+    .card { padding: 24px 18px 20px; margin: 20px 12px 0; }
+    .q-text { font-size: 18px; }
+    .topbar { padding: 20px 12px 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- GAME SCREEN -->
+  <div class="game-screen" id="gameScreen">
+
+    <!-- Top bar -->
+    <div class="topbar" id="topbar">
+      <div class="hearts" id="hearts"></div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar" style="width:0%"></div>
+      </div>
+      <div class="xp-badge" id="xpBadge">0 XP</div>
+    </div>
+
+    <!-- Card -->
+    <div class="card" id="card">
+      <div class="q-meta" id="qMeta"></div>
+      <div class="type-label" id="typeLabel"></div>
+      <div class="q-text" id="qText"></div>
+      <div id="questionBody"></div>
+      <div class="feedback" id="feedback">
+        <div class="fb-title" id="fbTitle"></div>
+        <div class="fb-explain" id="fbExplain"></div>
+        <button class="btn-next" id="btnNext" onclick="advance()">המשך</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- END SCREEN -->
+  <div class="end-screen" id="endScreen">
+    <div class="end-icon" id="endIcon"></div>
+    <div class="end-title" id="endTitle"></div>
+    <div class="score-ring">
+      <div class="score-num" id="scoreNum"></div>
+      <div class="score-label">נקודות</div>
+    </div>
+    <div class="end-sub" id="endSub"></div>
+    <div class="badge-perfect" id="badgePerfect" style="display:none">🏆 תרגול מושלם</div>
+    <button class="btn-replay" onclick="initGame()">שחק שוב</button>
+  </div>
+
+  <footer>נבנה ע"י הלל</footer>
+</div>
+
+<script src="questions.js"></script>
+<script>
+(function () {
+  const MAX_HEARTS = 3;
+  let questions, current, hearts, xp, answered;
+  let dragSrc = null;
+  let orderItems = [];
+
+  /* ─── INIT ─── */
+  function initGame() {
+    questions = (window.GAME_QUESTIONS || []).slice();
+    current   = 0;
+    hearts    = MAX_HEARTS;
+    xp        = 0;
+    answered  = false;
+
+    document.getElementById('gameScreen').classList.remove('hide');
+    document.getElementById('endScreen').classList.remove('show');
+
+    renderHearts();
+    renderXP();
+    renderProgress();
+    renderQuestion();
+  }
+
+  /* ─── HEARTS ─── */
+  function renderHearts() {
+    const el = document.getElementById('hearts');
+    el.innerHTML = '';
+    for (let i = 0; i < MAX_HEARTS; i++) {
+      const s = document.createElement('span');
+      s.className = 'heart' + (i >= hearts ? ' lost' : '');
+      s.textContent = '❤️';
+      el.appendChild(s);
+    }
+  }
+
+  function loseHeart() {
+    hearts = Math.max(0, hearts - 1);
+    renderHearts();
+    const card = document.getElementById('card');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    if (hearts === 0) {
+      setTimeout(() => showEnd(false), 1600);
+    }
+  }
+
+  /* ─── XP / PROGRESS ─── */
+  function renderXP()       { document.getElementById('xpBadge').textContent = xp + ' XP'; }
+  function renderProgress() {
+    const pct = questions.length ? (current / questions.length * 100) : 0;
+    document.getElementById('progressBar').style.width = pct + '%';
+  }
+
+  /* ─── RENDER QUESTION ─── */
+  function renderQuestion() {
+    if (current >= questions.length) { showEnd(true); return; }
+    answered = false;
+    const q = questions[current];
+
+    document.getElementById('qMeta').textContent = 'שאלה ' + (current + 1) + ' מתוך ' + questions.length;
+    document.getElementById('qText').textContent = q.q;
+    document.getElementById('typeLabel').textContent = typeLabel(q.type);
+
+    const body = document.getElementById('questionBody');
+    body.innerHTML = '';
+
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback';
+    fb.style.display = 'none';
+    fb.classList.remove('show');
+
+    if (q.type === 'mc')    renderMC(q, body);
+    else if (q.type === 'tf')   renderTF(q, body);
+    else if (q.type === 'order') renderOrder(q, body);
+  }
+
+  function typeLabel(t) {
+    if (t === 'mc')    return 'בחירה מרובה';
+    if (t === 'tf')    return 'נכון / לא נכון';
+    if (t === 'order') return 'סדר נכון';
+    return '';
+  }
+
+  /* ─── MC ─── */
+  function renderMC(q, body) {
+    const letters = ['א', 'ב', 'ג', 'ד', 'ה'];
+    const wrap = document.createElement('div');
+    wrap.className = 'options';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.innerHTML = '<span class="opt-letter">' + letters[i] + '</span><span>' + opt + '</span>';
+      btn.onclick = () => { if (!answered) handleMC(q, i, wrap); };
+      wrap.appendChild(btn);
+    });
+    body.appendChild(wrap);
+  }
+
+  function handleMC(q, chosen, wrap) {
+    answered = true;
+    const btns = wrap.querySelectorAll('.opt');
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.answer) b.classList.add('correct');
+      else if (i === chosen) b.classList.add('wrong');
+    });
+    if (chosen === q.answer) { xp += 10; renderXP(); showFeedback(true, q.explain); }
+    else { loseHeart(); showFeedback(false, q.explain); }
+  }
+
+  /* ─── TF ─── */
+  function renderTF(q, body) {
+    const wrap = document.createElement('div');
+    wrap.className = 'tf-wrap';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.innerHTML = '<span>' + opt + '</span>';
+      btn.onclick = () => { if (!answered) handleTF(q, i, wrap); };
+      wrap.appendChild(btn);
+    });
+    body.appendChild(wrap);
+  }
+
+  function handleTF(q, chosen, wrap) {
+    answered = true;
+    const btns = wrap.querySelectorAll('.opt');
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.answer) b.classList.add('correct');
+      else if (i === chosen) b.classList.add('wrong');
+    });
+    if (chosen === q.answer) { xp += 10; renderXP(); showFeedback(true, q.explain); }
+    else { loseHeart(); showFeedback(false, q.explain); }
+  }
+
+  /* ─── ORDER ─── */
+  function renderOrder(q, body) {
+    orderItems = q.options.slice().map((text, idx) => ({ text, origIdx: idx }));
+    // shuffle
+    for (let i = orderItems.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [orderItems[i], orderItems[j]] = [orderItems[j], orderItems[i]];
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'order-container';
+    wrap.id = 'orderWrap';
+
+    orderItems.forEach((item, pos) => {
+      const el = document.createElement('div');
+      el.className = 'order-item';
+      el.draggable = true;
+      el.dataset.pos = pos;
+      el.innerHTML = '<span class="order-num">' + (pos + 1) + '</span><span>' + item.text + '</span>';
+      addDragListeners(el, wrap);
+      wrap.appendChild(el);
+    });
+
+    body.appendChild(wrap);
+
+    const hint = document.createElement('div');
+    hint.className = 'drag-hint';
+    hint.textContent = 'גרור כדי לשנות סדר';
+    body.appendChild(hint);
+
+    const btnConfirm = document.createElement('button');
+    btnConfirm.className = 'btn-confirm';
+    btnConfirm.id = 'btnConfirm';
+    btnConfirm.textContent = 'אשר סדר';
+    btnConfirm.onclick = () => handleOrder(q, wrap);
+    body.appendChild(btnConfirm);
+  }
+
+  function addDragListeners(el, wrap) {
+    el.addEventListener('dragstart', e => {
+      dragSrc = el;
+      el.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('dragging');
+      wrap.querySelectorAll('.order-item').forEach(i => i.classList.remove('drag-over'));
+    });
+    el.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (el !== dragSrc) el.classList.add('drag-over');
+    });
+    el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      if (dragSrc && dragSrc !== el) {
+        const items = [...wrap.querySelectorAll('.order-item')];
+        const srcIdx = items.indexOf(dragSrc);
+        const tgtIdx = items.indexOf(el);
+        if (tgtIdx < srcIdx) wrap.insertBefore(dragSrc, el);
+        else wrap.insertBefore(dragSrc, el.nextSibling);
+        // renumber
+        wrap.querySelectorAll('.order-item').forEach((item, i) => {
+          item.querySelector('.order-num').textContent = i + 1;
+        });
+      }
+      el.classList.remove('drag-over');
+    });
+
+    // Touch support
+    let touchStartY;
+    el.addEventListener('touchstart', e => {
+      touchStartY = e.touches[0].clientY;
+      dragSrc = el;
+    }, { passive: true });
+
+    el.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const y = e.touches[0].clientY;
+      const items = [...wrap.querySelectorAll('.order-item')];
+      const srcIdx = items.indexOf(dragSrc);
+      let target = null;
+      items.forEach(item => {
+        const rect = item.getBoundingClientRect();
+        if (y > rect.top && y < rect.bottom && item !== dragSrc) target = item;
+      });
+      if (target) {
+        const tgtIdx = items.indexOf(target);
+        if (tgtIdx < srcIdx) wrap.insertBefore(dragSrc, target);
+        else wrap.insertBefore(dragSrc, target.nextSibling);
+        wrap.querySelectorAll('.order-item').forEach((item, i) => {
+          item.querySelector('.order-num').textContent = i + 1;
+        });
+      }
+    }, { passive: false });
+
+    el.addEventListener('touchend', () => { dragSrc = null; });
+  }
+
+  function handleOrder(q, wrap) {
+    if (answered) return;
+    answered = true;
+    const items = [...wrap.querySelectorAll('.order-item')];
+    const userOrder = items.map(el => parseInt(el.dataset.pos));
+    // rebuild mapping: original positions → texts
+    const origTexts = q.options;
+
+    // get the origIdx stored in our orderItems array by matching text
+    const currentOrigIdxs = items.map(el => {
+      const txt = el.querySelector('span:last-child').textContent;
+      return q.options.indexOf(txt);
+    });
+
+    const isCorrect = JSON.stringify(currentOrigIdxs) === JSON.stringify(q.correctOrder);
+
+    items.forEach((el, i) => {
+      el.classList.add(isCorrect ? 'correct-order' : 'wrong-order');
+    });
+
+    const btn = document.getElementById('btnConfirm');
+    if (btn) btn.disabled = true;
+
+    if (isCorrect) { xp += 10; renderXP(); showFeedback(true, q.explain); }
+    else { loseHeart(); showFeedback(false, q.explain); }
+  }
+
+  /* ─── FEEDBACK ─── */
+  function showFeedback(correct, explain) {
+    const fb = document.getElementById('feedback');
+    const title = document.getElementById('fbTitle');
+    const expEl = document.getElementById('fbExplain');
+
+    fb.className = 'feedback ' + (correct ? 'correct-fb' : 'wrong-fb');
+    title.className = 'fb-title ' + (correct ? 'correct-fb' : 'wrong-fb');
+    title.textContent = correct ? '✓ נכון מאוד' : '✗ לא בדיוק';
+    expEl.textContent = explain;
+    fb.style.display = 'block';
+    fb.classList.add('show');
+
+    // If out of hearts, replace Next with disabled hint
+    if (hearts === 0) {
+      document.getElementById('btnNext').style.display = 'none';
+    }
+  }
+
+  /* ─── ADVANCE ─── */
+  function advance() {
+    if (hearts === 0) return;
+    current++;
+    renderProgress();
+    renderQuestion();
+  }
+
+  /* ─── END SCREEN ─── */
+  function showEnd(won) {
+    document.getElementById('gameScreen').classList.add('hide');
+    const es = document.getElementById('endScreen');
+    es.classList.add('show');
+
+    const perfect = won && hearts === MAX_HEARTS;
+
+    document.getElementById('endIcon').textContent    = won ? (perfect ? '🏆' : '✓') : '💔';
+    document.getElementById('endTitle').textContent   = won
+      ? (perfect ? 'מושלם לחלוטין!' : 'כל הכבוד!')
+      : 'נגמרו הלבבות';
+    document.getElementById('scoreNum').textContent   = xp;
+    document.getElementById('endSub').textContent     = won
+      ? ('סיימת את כל ' + questions.length + ' השאלות. אפשר להמשיך לשיעור הבא.')
+      : ('השלמת ' + current + ' שאלות. נסה שוב כדי להגיע לניקוד מלא.');
+    document.getElementById('badgePerfect').style.display = perfect ? 'inline-flex' : 'none';
+  }
+
+  /* ─── START ─── */
+  window.advance = advance;
+  window.initGame = initGame;
+  initGame();
+})();
+</script>
+
+</body>
+</html>
